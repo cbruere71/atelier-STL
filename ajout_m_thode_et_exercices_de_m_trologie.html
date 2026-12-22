@@ -1,0 +1,2986 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'Atelier STL — Labo Rétro</title>
+  <!-- Typographies rétro & lecture fluide (avec fallbacks système propres) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateboard: '#1B2A26',
+            'slateboard-deep': '#131E1B',
+            'slateboard-light': '#243832',
+            parchment: '#F4EFE6',
+            'parchment-dark': '#E6DEC8',
+            copper: '#C87D4B',
+            'copper-dark': '#9E5C32',
+            amberlab: '#E59E3F',
+            pyrex: '#4FA3A5',
+            'pyrex-light': '#74C2C4',
+            burgundy: '#7F2E34',
+          },
+          fontFamily: {
+            mono: ['"IBM Plex Mono"', '"Courier Prime"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            typewriter: ['"Courier Prime"', '"IBM Plex Mono"', 'monospace'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            retro: '4px 4px 0px rgba(10, 18, 16, 0.55)',
+            'retro-sm': '2px 2px 0px rgba(10, 18, 16, 0.45)',
+            'brass-glow': '0 0 22px rgba(229, 158, 63, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Texture subtile de tableau noir / papier rétro */
+    body {
+      background-color: #1B2A26;
+      background-image:
+        radial-gradient(rgba(244, 239, 230, 0.035) 1px, transparent 0),
+        radial-gradient(rgba(200, 125, 75, 0.04) 1px, transparent 0),
+        linear-gradient(180deg, #162320 0%, #1B2A26 45%, #131E1B 100%);
+      background-size: 28px 28px, 44px 44px, 100% 100%;
+      background-position: 0 0, 14px 14px, 0 0;
+      color: #F4EFE6;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Grain discret façon papier parchemin pour les fiches */
+    .paper-card {
+      background-color: #F4EFE6;
+      background-image:
+        linear-gradient(rgba(200, 125, 75, 0.08) 1px, transparent 1px);
+      background-size: 100% 24px;
+      color: #1B2A26;
+    }
+
+    /* Étiquette lumineuse au survol des objets de la paillasse SVG */
+    .lab-hotspot {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+      transform-origin: center bottom;
+    }
+    .lab-hotspot:hover,
+    .lab-hotspot:focus-visible {
+      transform: translateY(-6px) scale(1.03);
+      filter: drop-shadow(0 12px 18px rgba(229, 158, 63, 0.38));
+      outline: none;
+    }
+    .lab-hotspot .hotspot-label {
+      opacity: 0.9;
+      transition: all 0.25s ease;
+    }
+    .lab-hotspot:hover .hotspot-label,
+    .lab-hotspot:focus-visible .hotspot-label {
+      opacity: 1;
+    }
+    .lab-hotspot:hover .label-bg,
+    .lab-hotspot:focus-visible .label-bg {
+      fill: #E59E3F;
+      stroke: #F4EFE6;
+    }
+    .lab-hotspot:hover .label-text,
+    .lab-hotspot:focus-visible .label-text {
+      fill: #131E1B;
+    }
+
+    /* Petite animation de bulles dans l'erlenmeyer */
+    @keyframes bubbleRise {
+      0% { transform: translateY(0) scale(0.9); opacity: 0.85; }
+      100% { transform: translateY(-28px) scale(1.2); opacity: 0; }
+    }
+    .bubble-1 { animation: bubbleRise 2.6s infinite ease-in; }
+    .bubble-2 { animation: bubbleRise 3.1s 0.9s infinite ease-in; }
+    .bubble-3 { animation: bubbleRise 2.2s 1.4s infinite ease-in; }
+
+    /* Clignotement doux d'indicateur LED rétro */
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .led-pulse { animation: ledPulse 2.4s infinite ease-in-out; }
+
+    /* Scintillement subtil de l'écran cathodique */
+    @keyframes crtGlow {
+      0%, 100% { opacity: 0.92; }
+      50% { opacity: 1; }
+    }
+    .crt-screen { animation: crtGlow 3.2s infinite ease-in-out; }
+
+    /* Scrollbar discrète rétro */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #131E1B; }
+    ::-webkit-scrollbar-thumb { background: #C87D4B; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #E59E3F; }
+
+    /* Animation d'ouverture du tiroir modal */
+    @keyframes drawerIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .drawer-animate { animation: drawerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amberlab selection:text-slateboard-deep">
+
+  <!-- ==================== EN-TÊTE COMPACT ==================== -->
+  <header class="sticky top-0 z-30 bg-slateboard-deep/95 backdrop-blur-md border-b-2 border-copper/60 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+        <!-- Logo & Sous-titre -->
+        <div class="flex items-center justify-between gap-4">
+          <a href="#" onclick="resetAllFilters(); return false;" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-lg bg-slateboard-light border-2 border-copper flex items-center justify-center shadow-retro-sm group-hover:border-amberlab transition">
+              <!-- Mini icône fiole laiton -->
+              <svg class="w-6 h-6 text-amberlab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 3h6"></path>
+                <path d="M10 3v5.5L4.8 18.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 8.5V3"></path>
+                <path d="M7.5 15h9" stroke="#4FA3A5"></path>
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-mono font-bold text-lg sm:text-xl tracking-wide text-parchment leading-none flex items-center gap-2">
+                L'Atelier STL
+                <span class="hidden sm:inline-block w-2 h-2 rounded-full bg-amberlab led-pulse" title="Laboratoire ouvert"></span>
+              </h1>
+              <p class="font-typewriter text-[11px] sm:text-xs text-pyrex-light mt-1 tracking-wide">
+                Biochimie • Biotechnologies • ETLV • Option Santé
+              </p>
+            </div>
+          </a>
+
+          <!-- Bouton mobile pour afficher le guide d'ajout -->
+          <button onclick="openAddModal()" class="lg:hidden px-3 py-1.5 rounded-md bg-slateboard-light border border-copper/70 text-amberlab font-mono text-xs hover:bg-copper hover:text-slateboard-deep transition flex items-center gap-1.5">
+            <span>+ Ajout</span>
+          </button>
+        </div>
+
+        <!-- Filtres par niveau + Recherche + Bouton Prof -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="flex items-center bg-slateboard rounded-lg p-1 border border-copper/40 overflow-x-auto max-w-full" role="group" aria-label="Filtrer par niveau">
+            <button data-level-filter="Tous" onclick="setGlobalLevel('Tous')" class="level-pill px-2.5 sm:px-3 py-1 rounded-md text-xs font-mono font-semibold transition whitespace-nowrap bg-amberlab text-slateboard-deep">
+              Tous
+            </button>
+            <button data-level-filter="1re STL" onclick="setGlobalLevel('1re STL')" class="level-pill px-2.5 sm:px-3 py-1 rounded-md text-xs font-mono font-semibold transition whitespace-nowrap text-parchment/80 hover:text-parchment">
+              1re STL
+            </button>
+            <button data-level-filter="Tle STL" onclick="setGlobalLevel('Tle STL')" class="level-pill px-2.5 sm:px-3 py-1 rounded-md text-xs font-mono font-semibold transition whitespace-nowrap text-parchment/80 hover:text-parchment">
+              Tle STL
+            </button>
+            <button data-level-filter="Transversal" onclick="setGlobalLevel('Transversal')" class="level-pill px-2.5 sm:px-3 py-1 rounded-md text-xs font-mono font-semibold transition whitespace-nowrap text-parchment/80 hover:text-parchment">
+              Transversal
+            </button>
+          </div>
+
+          <!-- Recherche instantanée -->
+          <div class="relative flex-1 sm:flex-initial min-w-[165px]">
+            <input
+              id="globalSearch"
+              type="text"
+              placeholder="Rechercher..."
+              oninput="handleSearch(this.value)"
+              class="w-full sm:w-44 lg:w-52 pl-8 pr-3 py-1.5 rounded-lg bg-slateboard border border-copper/50 text-parchment placeholder-parchment/45 text-xs font-mono focus:outline-none focus:border-amberlab focus:ring-1 focus:ring-amberlab transition"
+            />
+            <svg class="w-3.5 h-3.5 text-copper absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </div>
+
+          <!-- Bouton discret + Aperçu ajout (Desktop) -->
+          <button onclick="openAddModal()" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slateboard-light border border-copper/70 text-amberlab font-mono text-xs hover:bg-copper hover:text-slateboard-deep transition shadow-retro-sm" title="Tester l'ajout d'une ressource">
+            <span>+ Aperçu ajout</span>
+          </button>
+
+          <!-- Badge Élève connecté / Bouton connexion + Biots -->
+          <div id="studentHeaderWidget" class="flex items-center gap-2">
+            <button onclick="openLoginModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs border border-parchment/40 hover:bg-parchment transition shadow-retro-sm">
+              <span>👤 Se connecter</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENU PRINCIPAL ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Bandeau d'accueil / Indicateur de mode -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded bg-burgundy/90 border border-amberlab/40 text-parchment font-mono text-[11px] uppercase tracking-widest mb-2">
+          <span>Archive Interactive</span>
+          <span class="text-amberlab">•</span>
+          <span id="totalCountBadge">8 fiches classées</span>
+        </div>
+        <h2 class="font-mono font-bold text-2xl sm:text-3xl text-parchment tracking-tight">
+          La Paillasse Interactive
+        </h2>
+        <p class="text-sm text-parchment/75 mt-1 max-w-2xl">
+          Clique sur un instrument du laboratoire pour ouvrir son tiroir d'activités, fiches méthodes, capsules vidéo ou escape-games.
+        </p>
+      </div>
+
+      <!-- Bouton rapide pour voir tout le catalogue -->
+      <div class="flex items-center gap-2">
+        <button onclick="openCategoryDrawer('all')" class="px-3.5 py-2 rounded-lg bg-parchment text-slateboard-deep font-mono font-semibold text-xs border-2 border-copper shadow-retro-sm hover:bg-amberlab hover:border-slateboard-deep transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <path d="M3 10h18M9 10v10"></path>
+          </svg>
+          Tout le catalogue
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== RÉSULTATS DE RECHERCHE INSTANTANÉE (affiché uniquement si saisie active) ===== -->
+    <section id="searchResultsSection" class="hidden mb-8 bg-slateboard-deep/90 border-2 border-amberlab/60 rounded-xl p-4 sm:p-5 shadow-retro">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-mono font-bold text-sm sm:text-base text-amberlab flex items-center gap-2">
+          <span>Résultats de recherche</span>
+          <span id="searchCount" class="px-2 py-0.5 rounded bg-slateboard text-parchment text-xs border border-copper/40">0</span>
+        </h3>
+        <button onclick="clearSearch()" class="text-xs font-mono text-parchment/70 hover:text-amberlab underline">Effacer</button>
+      </div>
+      <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ===== VUE DESKTOP : LA PAILLASSE DE LABORATOIRE INTERACTIVE (SVG) ===== -->
+    <section class="hidden md:block mb-8">
+      <div class="relative rounded-2xl border-2 border-copper/70 bg-slateboard-deep shadow-retro overflow-hidden">
+        <!-- Barre supérieure façon tableau de bord vintage -->
+        <div class="flex items-center justify-between px-4 py-2 bg-slateboard border-b border-copper/40 font-mono text-[11px] text-parchment/70">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-pyrex led-pulse"></span> POSTE-01</span>
+            <span>TEMP: 21.5°C</span>
+            <span>CLASSE: STL</span>
+          </div>
+          <div class="text-amberlab">SURVOLEZ & CLIQUEZ SUR UN OBJET</div>
+        </div>
+
+        <!-- Scène SVG illustrée et cliquable -->
+        <svg viewBox="0 0 1100 470" class="w-full h-auto block select-none" role="img" aria-label="Paillasse interactive du laboratoire L'Atelier STL">
+          <defs>
+            <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1E302B"/>
+              <stop offset="100%" stop-color="#14211E"/>
+            </linearGradient>
+            <linearGradient id="benchGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6A452C"/>
+              <stop offset="18%" stop-color="#563621"/>
+              <stop offset="100%" stop-color="#362113"/>
+            </linearGradient>
+            <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F0C27B"/>
+              <stop offset="50%" stop-color="#C87D4B"/>
+              <stop offset="100%" stop-color="#8A4F28"/>
+            </linearGradient>
+            <linearGradient id="pyrexGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4FA3A5" stop-opacity="0.28"/>
+              <stop offset="30%" stop-color="#9BE0E2" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#2B6769" stop-opacity="0.35"/>
+            </linearGradient>
+            <linearGradient id="liquidGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#74C2C4"/>
+              <stop offset="100%" stop-color="#2F7E80"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Mur du labo avec grille discrète -->
+          <rect x="0" y="0" width="1100" height="350" fill="url(#wallGrad)" />
+          <!-- Étagère murale arrière -->
+          <rect x="70" y="138" width="960" height="12" rx="3" fill="#4A2E1B" stroke="#2B1A0F" stroke-width="2" />
+          <rect x="110" y="150" width="12" height="22" fill="#2B1A0F" />
+          <rect x="978" y="150" width="12" height="22" fill="#2B1A0F" />
+
+          <!-- Petites décorations d'arrière-plan (non cliquables) -->
+          <!-- Mini tableau périodique / poster encadré -->
+          <g opacity="0.55">
+            <rect x="445" y="28" width="210" height="92" rx="4" fill="#F4EFE6" stroke="#C87D4B" stroke-width="3" />
+            <text x="550" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="bold" fill="#1B2A26">L'ATELIER STL</text>
+            <rect x="462" y="60" width="26" height="22" fill="#4FA3A5" stroke="#1B2A26" stroke-width="1"/>
+            <text x="475" y="75" text-anchor="middle" font-family="monospace" font-size="10" fill="#131E1B">C</text>
+            <rect x="492" y="60" width="26" height="22" fill="#E59E3F" stroke="#1B2A26" stroke-width="1"/>
+            <text x="505" y="75" text-anchor="middle" font-family="monospace" font-size="10" fill="#131E1B">N</text>
+            <rect x="522" y="60" width="26" height="22" fill="#C87D4B" stroke="#1B2A26" stroke-width="1"/>
+            <text x="535" y="75" text-anchor="middle" font-family="monospace" font-size="10" fill="#131E1B">O</text>
+            <rect x="552" y="60" width="26" height="22" fill="#74C2C4" stroke="#1B2A26" stroke-width="1"/>
+            <text x="565" y="75" text-anchor="middle" font-family="monospace" font-size="10" fill="#131E1B">P</text>
+            <rect x="582" y="60" width="26" height="22" fill="#E6DEC8" stroke="#1B2A26" stroke-width="1"/>
+            <text x="595" y="75" text-anchor="middle" font-family="monospace" font-size="10" fill="#131E1B">S</text>
+            <rect x="612" y="60" width="26" height="22" fill="#7F2E34" stroke="#1B2A26" stroke-width="1"/>
+            <text x="625" y="75" text-anchor="middle" font-family="monospace" font-size="10" fill="#F4EFE6">Fe</text>
+            <text x="550" y="106" text-anchor="middle" font-family="Courier Prime, monospace" font-size="9" fill="#1B2A26">BIOCHIMIE • BIOTECH • ETLV</text>
+          </g>
+
+          <!-- Flacons décoratifs sur l'étagère -->
+          <g opacity="0.6">
+            <rect x="145" y="92" width="28" height="46" rx="4" fill="#9E5C32" stroke="#131E1B" stroke-width="2"/>
+            <rect x="151" y="83" width="16" height="10" rx="2" fill="#E6DEC8"/>
+            <rect x="182" y="102" width="22" height="36" rx="3" fill="#4FA3A5" stroke="#131E1B" stroke-width="2"/>
+            <rect x="890" y="96" width="26" height="42" rx="4" fill="#E59E3F" stroke="#131E1B" stroke-width="2"/>
+            <rect x="926" y="88" width="32" height="50" rx="4" fill="#7F2E34" stroke="#131E1B" stroke-width="2"/>
+          </g>
+
+          <!-- Paillasse en bois massif -->
+          <rect x="0" y="340" width="1100" height="22" fill="#7D5235" stroke="#24150B" stroke-width="2" />
+          <rect x="0" y="362" width="1100" height="108" fill="url(#benchGrad)" />
+          <!-- Façades tiroirs sous la paillasse -->
+          <rect x="45" y="382" width="235" height="68" rx="4" fill="#442918" stroke="#24150B" stroke-width="2"/>
+          <rect x="140" y="408" width="45" height="10" rx="3" fill="url(#brassGrad)"/>
+          <rect x="305" y="382" width="235" height="68" rx="4" fill="#442918" stroke="#24150B" stroke-width="2"/>
+          <rect x="400" y="408" width="45" height="10" rx="3" fill="url(#brassGrad)"/>
+          <rect x="565" y="382" width="235" height="68" rx="4" fill="#442918" stroke="#24150B" stroke-width="2"/>
+          <rect x="660" y="408" width="45" height="10" rx="3" fill="url(#brassGrad)"/>
+          <rect x="825" y="382" width="235" height="68" rx="4" fill="#442918" stroke="#24150B" stroke-width="2"/>
+          <rect x="920" y="408" width="45" height="10" rx="3" fill="url(#brassGrad)"/>
+
+          <!-- ==================== 1. MICROSCOPE EN LAITON (Biotech) ==================== -->
+          <g class="lab-hotspot" tabindex="0" role="button" aria-label="Ouvrir Biotechnologies & Observation"
+             onclick="openCategoryDrawer('microscope')" onkeydown="if(event.key==='Enter'||event.key===' ')openCategoryDrawer('microscope')">
+            <ellipse cx="122" cy="346" rx="52" ry="9" fill="#0B1311" opacity="0.5"/>
+            <!-- Socle -->
+            <path d="M78 338 L166 338 L156 322 L88 322 Z" fill="url(#brassGrad)" stroke="#1B2A26" stroke-width="2"/>
+            <!-- Bras courbé -->
+            <path d="M138 322 C166 285 162 238 134 218 L122 224 C144 242 146 282 124 322 Z" fill="url(#brassGrad)" stroke="#1B2A26" stroke-width="2"/>
+            <!-- Platine -->
+            <rect x="88" y="280" width="56" height="8" rx="2" fill="#1B2A26" stroke="#E59E3F" stroke-width="1.5"/>
+            <!-- Tube optique -->
+            <g transform="rotate(-18 118 228)">
+              <rect x="108" y="176" width="20" height="88" rx="3" fill="url(#brassGrad)" stroke="#1B2A26" stroke-width="2"/>
+              <rect x="104" y="166" width="28" height="12" rx="2" fill="#1B2A26"/>
+              <rect x="112" y="264" width="12" height="14" rx="1" fill="#E6DEC8" stroke="#1B2A26" stroke-width="1.5"/>
+            </g>
+            <!-- Molette -->
+            <circle cx="151" cy="252" r="9" fill="#E59E3F" stroke="#1B2A26" stroke-width="2"/>
+            <!-- Étiquette -->
+            <g class="hotspot-label" transform="translate(122, 392)">
+              <rect class="label-bg" x="-72" y="-15" width="144" height="30" rx="6" fill="#F4EFE6" stroke="#C87D4B" stroke-width="2"/>
+              <text class="label-text" x="0" y="4" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="bold" fill="#1B2A26">1. TP & PROTOCOLES</text>
+            </g>
+          </g>
+
+          <!-- ==================== 2. ERLENMEYER / VERRERIE (Quiz rapides) ==================== -->
+          <g class="lab-hotspot" tabindex="0" role="button" aria-label="Ouvrir Quiz rapides"
+             onclick="openCategoryDrawer('erlenmeyer')" onkeydown="if(event.key==='Enter'||event.key===' ')openCategoryDrawer('erlenmeyer')">
+            <ellipse cx="295" cy="346" rx="52" ry="9" fill="#0B1311" opacity="0.5"/>
+            <!-- Bulles animées -->
+            <circle class="bubble-1" cx="288" cy="278" r="4" fill="#B6F0F2"/>
+            <circle class="bubble-2" cx="302" cy="285" r="3" fill="#B6F0F2"/>
+            <circle class="bubble-3" cx="295" cy="268" r="2.5" fill="#E6DEC8"/>
+            <!-- Liquide -->
+            <path d="M262 292 L328 292 L336 332 C337 338 332 343 326 343 L264 343 C258 343 253 338 254 332 Z" fill="url(#liquidGrad)"/>
+            <!-- Contour verre Pyrex -->
+            <path d="M282 212 L308 212 L308 242 L340 330 C343 339 336 345 326 345 L264 345 C254 345 247 339 250 330 L282 242 Z"
+                  fill="url(#pyrexGrad)" stroke="#E6DEC8" stroke-width="2.5"/>
+            <rect x="278" y="206" width="34" height="8" rx="3" fill="#E6DEC8" opacity="0.9"/>
+            <!-- Graduations -->
+            <line x1="274" y1="298" x2="288" y2="298" stroke="#F4EFE6" stroke-width="1.5" opacity="0.8"/>
+            <line x1="270" y1="316" x2="288" y2="316" stroke="#F4EFE6" stroke-width="1.5" opacity="0.8"/>
+            <line x1="266" y1="332" x2="288" y2="332" stroke="#F4EFE6" stroke-width="1.5" opacity="0.8"/>
+            <!-- Étiquette -->
+            <g class="hotspot-label" transform="translate(295, 392)">
+              <rect class="label-bg" x="-72" y="-15" width="144" height="30" rx="6" fill="#F4EFE6" stroke="#C87D4B" stroke-width="2"/>
+              <text class="label-text" x="0" y="4" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="bold" fill="#1B2A26">2. QUIZ RAPIDES</text>
+            </g>
+          </g>
+
+          <!-- ==================== 3. MONITEUR CATHODIQUE (Capsules vidéo) ==================== -->
+          <g class="lab-hotspot" tabindex="0" role="button" aria-label="Ouvrir Capsules vidéo"
+             onclick="openCategoryDrawer('tv')" onkeydown="if(event.key==='Enter'||event.key===' ')openCategoryDrawer('tv')">
+            <ellipse cx="472" cy="346" rx="68" ry="10" fill="#0B1311" opacity="0.5"/>
+            <!-- Antennes -->
+            <line x1="452" y1="226" x2="424" y2="180" stroke="#C87D4B" stroke-width="3" stroke-linecap="round"/>
+            <line x1="490" y1="226" x2="520" y2="182" stroke="#C87D4B" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="424" cy="180" r="4" fill="#E59E3F"/>
+            <circle cx="520" cy="182" r="4" fill="#E59E3F"/>
+            <!-- Boîtier TV rétro -->
+            <rect x="404" y="222" width="136" height="122" rx="12" fill="#3D3129" stroke="#C87D4B" stroke-width="3"/>
+            <!-- Écran cathodique -->
+            <rect class="crt-screen" x="416" y="236" width="88" height="84" rx="10" fill="#163638" stroke="#4FA3A5" stroke-width="2"/>
+            <!-- Icône Play sur l'écran -->
+            <polygon points="452,262 452,294 478,278" fill="#E59E3F" opacity="0.9"/>
+            <text x="460" y="310" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#74C2C4">ETLV / VIDÉO</text>
+            <!-- Boutons rotatifs -->
+            <circle cx="522" cy="252" r="9" fill="#C87D4B" stroke="#131E1B" stroke-width="1.5"/>
+            <circle cx="522" cy="280" r="9" fill="#E59E3F" stroke="#131E1B" stroke-width="1.5"/>
+            <circle class="led-pulse" cx="522" cy="308" r="4" fill="#74C2C4"/>
+            <!-- Étiquette -->
+            <g class="hotspot-label" transform="translate(472, 392)">
+              <rect class="label-bg" x="-72" y="-15" width="144" height="30" rx="6" fill="#F4EFE6" stroke="#C87D4B" stroke-width="2"/>
+              <text class="label-text" x="0" y="4" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="bold" fill="#1B2A26">3. CAPSULES VIDÉO</text>
+            </g>
+          </g>
+
+          <!-- ==================== 4. CAHIER DE PAILLASSE (Fiches méthodes) ==================== -->
+          <g class="lab-hotspot" tabindex="0" role="button" aria-label="Ouvrir Fiches méthodes"
+             onclick="openCategoryDrawer('cahier')" onkeydown="if(event.key==='Enter'||event.key===' ')openCategoryDrawer('cahier')">
+            <ellipse cx="645" cy="346" rx="58" ry="9" fill="#0B1311" opacity="0.5"/>
+            <!-- Couverture arrière -->
+            <rect x="594" y="230" width="104" height="114" rx="5" fill="#7F2E34" stroke="#131E1B" stroke-width="2"/>
+            <!-- Page parchemin -->
+            <rect x="602" y="238" width="90" height="98" rx="3" fill="#F4EFE6" stroke="#C87D4B" stroke-width="1.5"/>
+            <!-- Lignes du cahier -->
+            <text x="647" y="260" text-anchor="middle" font-family="Courier Prime, monospace" font-size="10" font-weight="bold" fill="#1B2A26">MÉTHODES</text>
+            <line x1="616" y1="274" x2="678" y2="274" stroke="#4FA3A5" stroke-width="1.8"/>
+            <line x1="616" y1="288" x2="678" y2="288" stroke="#C87D4B" stroke-width="1.5"/>
+            <line x1="616" y1="302" x2="664" y2="302" stroke="#C87D4B" stroke-width="1.5"/>
+            <line x1="616" y1="316" x2="674" y2="316" stroke="#4FA3A5" stroke-width="1.5"/>
+            <!-- Spirales métalliques -->
+            <g stroke="#E59E3F" stroke-width="2.5" stroke-linecap="round">
+              <line x1="590" y1="248" x2="606" y2="248"/>
+              <line x1="590" y1="264" x2="606" y2="264"/>
+              <line x1="590" y1="280" x2="606" y2="280"/>
+              <line x1="590" y1="296" x2="606" y2="296"/>
+              <line x1="590" y1="312" x2="606" y2="312"/>
+              <line x1="590" y1="328" x2="606" y2="328"/>
+            </g>
+            <!-- Étiquette -->
+            <g class="hotspot-label" transform="translate(645, 392)">
+              <rect class="label-bg" x="-72" y="-15" width="144" height="30" rx="6" fill="#F4EFE6" stroke="#C87D4B" stroke-width="2"/>
+              <text class="label-text" x="0" y="4" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="bold" fill="#1B2A26">4. FICHES MÉTHODES</text>
+            </g>
+          </g>
+
+          <!-- ==================== 5. BOÎTE VERROUILLÉE À CADENAS (Énigmes & Escape) ==================== -->
+          <g class="lab-hotspot" tabindex="0" role="button" aria-label="Ouvrir Énigmes & Escape"
+             onclick="openCategoryDrawer('boite')" onkeydown="if(event.key==='Enter'||event.key===' ')openCategoryDrawer('boite')">
+            <ellipse cx="812" cy="346" rx="58" ry="9" fill="#0B1311" opacity="0.5"/>
+            <!-- Coffre -->
+            <rect x="758" y="274" width="108" height="70" rx="6" fill="#5B3A24" stroke="#E59E3F" stroke-width="2.5"/>
+            <path d="M758 286 L866 286" stroke="#C87D4B" stroke-width="3"/>
+            <rect x="758" y="254" width="108" height="24" rx="5" fill="#73492D" stroke="#E59E3F" stroke-width="2.5"/>
+            <!-- Cadenas en laiton -->
+            <path d="M800 286 L800 274 A12 12 0 0 1 824 274 L824 286" fill="none" stroke="#F0C27B" stroke-width="4.5"/>
+            <rect x="795" y="286" width="34" height="28" rx="4" fill="url(#brassGrad)" stroke="#131E1B" stroke-width="2"/>
+            <circle cx="812" cy="298" r="3.5" fill="#131E1B"/>
+            <line x1="812" y1="301" x2="812" y2="307" stroke="#131E1B" stroke-width="2.5"/>
+            <!-- Étiquette -->
+            <g class="hotspot-label" transform="translate(812, 392)">
+              <rect class="label-bg" x="-72" y="-15" width="144" height="30" rx="6" fill="#F4EFE6" stroke="#C87D4B" stroke-width="2"/>
+              <text class="label-text" x="0" y="4" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="bold" fill="#1B2A26">5. ÉNIGMES / ESCAPE</text>
+            </g>
+          </g>
+
+          <!-- ==================== 6. BORNE D'ARCADE RÉTRO (Jeux interactifs) ==================== -->
+          <g class="lab-hotspot" tabindex="0" role="button" aria-label="Ouvrir Jeux interactifs"
+             onclick="openCategoryDrawer('arcade')" onkeydown="if(event.key==='Enter'||event.key===' ')openCategoryDrawer('arcade')">
+            <ellipse cx="972" cy="346" rx="56" ry="9" fill="#0B1311" opacity="0.5"/>
+            <!-- Corps de la borne -->
+            <path d="M926 344 L926 206 L938 188 L1012 188 L1018 206 L1018 344 Z" fill="#243832" stroke="#E59E3F" stroke-width="3"/>
+            <!-- Fronton lumineux -->
+            <rect x="936" y="196" width="74" height="20" rx="3" fill="#E59E3F"/>
+            <text x="973" y="210" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="bold" fill="#131E1B">STL ARCADE</text>
+            <!-- Écran -->
+            <rect x="938" y="226" width="70" height="52" rx="5" fill="#131E1B" stroke="#4FA3A5" stroke-width="2"/>
+            <text x="973" y="250" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#74C2C4">PRESS</text>
+            <text class="led-pulse" x="973" y="264" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="bold" fill="#E59E3F">START</text>
+            <!-- Joystick & Boutons -->
+            <rect x="932" y="284" width="82" height="14" rx="3" fill="#C87D4B"/>
+            <line x1="948" y1="284" x2="948" y2="274" stroke="#F4EFE6" stroke-width="3"/>
+            <circle cx="948" cy="272" r="5" fill="#7F2E34" stroke="#F4EFE6" stroke-width="1"/>
+            <circle cx="984" cy="291" r="4" fill="#4FA3A5"/>
+            <circle cx="998" cy="291" r="4" fill="#E59E3F"/>
+            <!-- Monnayeur -->
+            <rect x="960" y="310" width="26" height="22" rx="2" fill="#131E1B" stroke="#C87D4B" stroke-width="1.5"/>
+            <!-- Étiquette -->
+            <g class="hotspot-label" transform="translate(972, 392)">
+              <rect class="label-bg" x="-72" y="-15" width="144" height="30" rx="6" fill="#F4EFE6" stroke="#C87D4B" stroke-width="2"/>
+              <text class="label-text" x="0" y="4" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="bold" fill="#1B2A26">6. BORNE ARCADE</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ===== VUE SMARTPHONE / GRILLE DE TIROIRS D'APOTHICAIRE (visible mobile + accès rapide desktop) ===== -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-mono text-xs sm:text-sm uppercase tracking-widest text-amberlab flex items-center gap-2">
+          <span class="w-4 h-[2px] bg-copper"></span>
+          Tiroirs d'apothicaire — Accès rapide
+        </h3>
+        <span class="font-mono text-[11px] text-parchment/55 hidden sm:inline">Cliquez sur un tiroir pour filtrer</span>
+      </div>
+
+      <div id="categoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Généré dynamiquement par JS à partir de CATEGORIES -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== PIED DE PAGE ==================== -->
+  <footer class="mt-10 border-t border-copper/40 bg-slateboard-deep/90 py-5 px-4 text-center">
+    <p class="font-mono text-xs text-parchment/70 tracking-wide">
+      L'Atelier STL — Ressources pédagogiques libres
+    </p>
+    <p class="font-typewriter text-[11px] text-parchment/45 mt-1">
+      Biochimie • Biotechnologies • ETLV • Option Santé — Première & Terminale STL
+    </p>
+    <div class="mt-3 flex items-center justify-center gap-3">
+      <button onclick="openHistoryModal()" class="px-3 py-1 rounded border border-copper/50 text-parchment/75 hover:text-amberlab hover:border-amberlab font-mono text-[11px] transition">
+        📓 Mon carnet (Historique)
+      </button>
+      <button onclick="openProfAuthModal()" class="px-3 py-1 rounded border border-burgundy/80 bg-burgundy/25 text-parchment/80 hover:bg-burgundy hover:text-parchment font-mono text-[11px] transition">
+        🔐 Espace Prof
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== TIROIR MODAL DES RESSOURCES ==================== -->
+  <div id="categoryDrawer" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-animate w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border-2 border-copper bg-slateboard shadow-2xl overflow-hidden">
+
+      <!-- En-tête du tiroir -->
+      <div class="flex items-start justify-between gap-4 px-5 py-4 bg-slateboard-deep border-b-2 border-copper/60">
+        <div class="flex items-center gap-3">
+          <div id="drawerIcon" class="w-11 h-11 rounded-lg bg-slateboard-light border-2 border-amberlab flex items-center justify-center text-2xl">
+            🧪
+          </div>
+          <div>
+            <div class="font-mono text-[10px] uppercase tracking-widest text-pyrex-light" id="drawerCode">TIROIR-01</div>
+            <h2 id="drawerTitle" class="font-mono font-bold text-lg sm:text-xl text-parchment">Titre du tiroir</h2>
+            <p id="drawerDesc" class="text-xs text-parchment/70 mt-0.5"></p>
+          </div>
+        </div>
+        <button onclick="closeCategoryDrawer()" class="p-2 rounded-lg bg-slateboard-light border border-copper/50 text-parchment hover:bg-burgundy hover:border-amberlab transition" aria-label="Fermer le tiroir (Échap)">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Barre de filtres internes (Type + Niveau) -->
+      <div class="px-5 py-3 bg-slateboard-light/70 border-b border-copper/30 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="drawerTypeFilters">
+          <!-- Boutons de type injectés par JS -->
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono text-[11px] text-parchment/60 mr-1">Niveau :</span>
+          <select id="drawerLevelSelect" onchange="renderDrawerCards()" class="px-2.5 py-1 rounded-md bg-slateboard-deep border border-copper/60 text-parchment font-mono text-xs focus:outline-none focus:border-amberlab">
+            <option value="Tous">Tous niveaux</option>
+            <option value="1re STL">1re STL</option>
+            <option value="Tle STL">Tle STL</option>
+            <option value="Transversal">Transversal</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grille de fiches bristol -->
+      <div class="p-5 overflow-y-auto flex-1 bg-slateboard">
+        <div id="drawerCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="drawerEmptyState" class="hidden text-center py-12">
+          <p class="font-mono text-sm text-parchment/70">Aucune fiche bristol ne correspond à ces filtres.</p>
+          <button onclick="resetDrawerFilters()" class="mt-3 px-4 py-1.5 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs">Réinitialiser les filtres</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL D'APERÇU D'ACTIVITÉ / MINI-QUIZ ==================== -->
+  <div id="activityModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="drawer-animate w-full max-w-xl rounded-2xl border-2 border-amberlab paper-card shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 bg-slateboard-deep text-parchment border-b-2 border-copper">
+        <span id="actArchiveCode" class="font-mono text-xs text-amberlab">ARCH-000</span>
+        <button onclick="closeActivityModal()" class="text-parchment/80 hover:text-amberlab font-mono text-xs border border-copper/50 px-2.5 py-1 rounded">Fermer [Échap]</button>
+      </div>
+      <div class="p-5 sm:p-6">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span id="actTypeBadge" class="px-2 py-0.5 rounded bg-slateboard text-amberlab font-mono text-[11px] font-semibold"></span>
+          <span id="actLevelBadge" class="px-2 py-0.5 rounded bg-burgundy text-parchment font-mono text-[11px] font-semibold"></span>
+          <span id="actDurationBadge" class="px-2 py-0.5 rounded border border-copper text-slateboard font-mono text-[11px]"></span>
+        </div>
+        <h3 id="actTitle" class="font-mono font-bold text-xl text-slateboard-deep mb-2"></h3>
+        <p id="actDesc" class="text-sm text-slateboard/85 mb-4 leading-relaxed"></p>
+
+        <!-- Zone interactive de démonstration -->
+        <div id="actInteractiveArea" class="rounded-xl bg-white/80 border-2 border-copper/50 p-4 text-slateboard-deep"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL D'AJOUT DE RESSOURCE (DÉMO PROF) ==================== -->
+  <div id="addModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="drawer-animate w-full max-w-lg rounded-2xl border-2 border-copper bg-slateboard shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 bg-slateboard-deep border-b border-copper/60">
+        <h3 class="font-mono font-bold text-sm text-amberlab">+ Ajouter une ressource (démo en mémoire)</h3>
+        <button onclick="closeAddModal()" class="text-parchment/70 hover:text-amberlab font-mono text-xs">Fermer</button>
+      </div>
+      <form onsubmit="submitDemoResource(event)" class="p-5 space-y-3 text-sm">
+        <div>
+          <label class="block font-mono text-xs text-parchment/80 mb-1">Titre de la ressource *</label>
+          <input id="newTitle" required type="text" placeholder="Ex : Protocole coloration de Gram" class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment font-sans text-sm focus:outline-none focus:border-amberlab"/>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-mono text-xs text-parchment/80 mb-1">Tiroir / Objet</label>
+            <select id="newCategory" class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment font-mono text-xs">
+              <option value="microscope">TP & Protocoles (Microscope)</option>
+              <option value="erlenmeyer">Quiz rapides (Erlenmeyer)</option>
+              <option value="tv">Capsules vidéo (Moniteur TV)</option>
+              <option value="cahier">Fiches méthodes (Cahier)</option>
+              <option value="boite">Énigmes & Escape (Coffre)</option>
+              <option value="arcade">Jeux interactifs (Borne Arcade)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-xs text-parchment/80 mb-1">Type</label>
+            <select id="newType" class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment font-mono text-xs">
+              <option value="Exercice">Exercice</option>
+              <option value="Jeu">Jeu</option>
+              <option value="Énigme">Énigme</option>
+              <option value="Escape-game">Escape-game</option>
+              <option value="Vidéo">Vidéo</option>
+              <option value="Fiche méthode">Fiche méthode</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-mono text-xs text-parchment/80 mb-1">Niveau</label>
+            <select id="newLevel" class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment font-mono text-xs">
+              <option value="1re STL">1re STL</option>
+              <option value="Tle STL">Tle STL</option>
+              <option value="Transversal">Transversal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-xs text-parchment/80 mb-1">Durée estimée</label>
+            <input id="newDuration" type="text" value="15 min" class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment font-mono text-xs"/>
+          </div>
+        </div>
+        <div>
+          <label class="block font-mono text-xs text-parchment/80 mb-1">Description courte *</label>
+          <textarea id="newDesc" required rows="2" placeholder="Décris brièvement l'objectif pour les élèves..." class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment text-sm focus:outline-none focus:border-amberlab"></textarea>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg border border-copper/50 text-parchment/80 font-mono text-xs">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs hover:bg-parchment transition">Ajouter au catalogue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Message Toast discret (sans alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[90] hidden px-4 py-2.5 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs border-2 border-slateboard-deep shadow-retro"></div>
+
+  <!-- ==================== MODALE CONNEXION ÉLÈVE (PSEUDO + CLASSE) ==================== -->
+  <div id="loginModal" class="fixed inset-0 z-[75] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="drawer-animate w-full max-w-md rounded-2xl border-2 border-amberlab paper-card shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 bg-slateboard-deep text-parchment border-b-2 border-copper">
+        <span class="font-mono text-xs text-amberlab uppercase tracking-wider">Badge d'accès • Labo STL</span>
+        <button onclick="closeLoginModal()" class="text-parchment/70 hover:text-amberlab font-mono text-xs border border-copper/40 px-2 py-0.5 rounded">Visiter librement</button>
+      </div>
+      <form onsubmit="submitStudentLogin(event)" class="p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 id="loginTitle" class="font-mono font-bold text-xl text-slateboard-deep">Bienvenue dans L'Atelier STL</h3>
+          <p class="text-xs text-slateboard/80 mt-1 leading-relaxed">
+            Choisissez un <strong>pseudo</strong> et votre <strong>classe</strong> (pas besoin d'e-mail ni de mot de passe) pour sauvegarder vos activités et gagner des <strong>biots</strong>.
+          </p>
+        </div>
+        <div>
+          <label for="loginPseudo" class="block font-mono text-xs font-bold text-slateboard-deep mb-1">Pseudo *</label>
+          <input id="loginPseudo" required maxlength="24" type="text" placeholder="Ex : Louise_TSTL" class="w-full px-3 py-2 rounded-lg border-2 border-copper bg-white text-slateboard-deep font-mono text-sm focus:outline-none focus:border-amberlab"/>
+        </div>
+        <div>
+          <label for="loginClasse" class="block font-mono text-xs font-bold text-slateboard-deep mb-1">Classe *</label>
+          <select id="loginClasse" class="w-full px-3 py-2 rounded-lg border-2 border-copper bg-white text-slateboard-deep font-mono text-sm focus:outline-none focus:border-amberlab">
+            <option value="Première STL">Première STL</option>
+            <option value="Terminale STL">Terminale STL</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+        <div class="pt-1 flex items-center justify-between gap-2">
+          <button type="button" onclick="closeLoginModal()" class="px-3 py-2 rounded-lg border border-copper/60 text-slateboard font-mono text-xs hover:bg-parchment-dark transition">
+            Plus tard
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-slateboard-deep text-amberlab font-mono font-bold text-xs border-2 border-copper hover:bg-amberlab hover:text-slateboard-deep transition shadow-retro-sm">
+            Entrer au laboratoire →
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE CARNET D'HISTORIQUE ÉLÈVE ==================== -->
+  <div id="historyModal" class="fixed inset-0 z-[75] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="drawer-animate w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border-2 border-copper bg-slateboard shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slateboard-deep border-b-2 border-copper/60">
+        <div>
+          <div class="font-mono text-[10px] uppercase tracking-widest text-pyrex-light">Mon carnet de paillasse</div>
+          <h3 id="historyModalTitle" class="font-mono font-bold text-lg text-parchment">Historique & Biots</h3>
+        </div>
+        <button onclick="closeHistoryModal()" class="px-2.5 py-1 rounded-lg bg-slateboard-light border border-copper/50 text-parchment hover:text-amberlab font-mono text-xs">Fermer [Échap]</button>
+      </div>
+      <div id="historyModalBody" class="p-5 overflow-y-auto flex-1 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE CODE PROF ==================== -->
+  <div id="profAuthModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="drawer-animate w-full max-w-sm rounded-2xl border-2 border-burgundy bg-slateboard shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 bg-slateboard-deep border-b border-copper/50">
+        <span class="font-mono font-bold text-sm text-amberlab">🔐 Accès Espace Prof</span>
+        <button onclick="closeProfAuthModal()" class="text-parchment/70 hover:text-amberlab font-mono text-xs">Fermer</button>
+      </div>
+      <form onsubmit="submitProfCode(event)" class="p-5 space-y-3">
+        <p class="text-xs text-parchment/75">Entrez le code secret enseignant pour consulter le suivi des élèves.</p>
+        <input id="profCodeInput" type="password" required placeholder="Code secret..." class="w-full px-3 py-2 rounded-lg bg-slateboard-deep border border-copper/60 text-parchment font-mono text-sm focus:outline-none focus:border-amberlab"/>
+        <p id="profCodeError" class="hidden text-xs font-mono text-rose-400">Code incorrect.</p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeProfAuthModal()" class="px-3 py-1.5 rounded-lg border border-copper/50 text-parchment/80 font-mono text-xs">Annuler</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs hover:bg-parchment transition">Déverrouiller</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TABLEAU DE BORD ESPACE PROF ==================== -->
+  <div id="profDashboardModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="drawer-animate w-full max-w-6xl max-h-[90vh] flex flex-col rounded-2xl border-2 border-amberlab bg-slateboard shadow-2xl overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-slateboard-deep border-b-2 border-copper/60">
+        <div>
+          <div class="font-mono text-[10px] uppercase tracking-widest text-amberlab">Tableau de bord enseignant • Temps réel</div>
+          <h2 class="font-mono font-bold text-lg sm:text-xl text-parchment">Suivi des élèves & Biots</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportProfCSV()" class="px-3 py-1.5 rounded-lg bg-pyrex text-slateboard-deep font-mono font-bold text-xs hover:bg-pyrex-light transition">
+            ⬇ Exporter en CSV
+          </button>
+          <button onclick="closeProfDashboard()" class="px-3 py-1.5 rounded-lg bg-slateboard-light border border-copper/50 text-parchment hover:text-amberlab font-mono text-xs">
+            Fermer [Échap]
+          </button>
+        </div>
+      </div>
+
+      <!-- Résumé KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slateboard-light/50 border-b border-copper/30">
+        <div class="rounded-xl bg-slateboard-deep border border-copper/50 p-3">
+          <div class="font-mono text-[10px] uppercase text-parchment/60">Élèves inscrits</div>
+          <div id="kpiStudents" class="font-mono font-bold text-2xl text-parchment mt-0.5">0</div>
+        </div>
+        <div class="rounded-xl bg-slateboard-deep border border-copper/50 p-3">
+          <div class="font-mono text-[10px] uppercase text-parchment/60">Total de biots distribués</div>
+          <div id="kpiBiots" class="font-mono font-bold text-2xl text-amberlab mt-0.5">0</div>
+        </div>
+        <div class="rounded-xl bg-slateboard-deep border border-copper/50 p-3">
+          <div class="font-mono text-[10px] uppercase text-parchment/60">Activités validées</div>
+          <div id="kpiActivities" class="font-mono font-bold text-2xl text-pyrex-light mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Filtre par classe -->
+      <div class="px-5 py-3 bg-slateboard-light/30 border-b border-copper/30 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="profClassFilters">
+          <button onclick="setProfClassFilter('Toutes')" data-prof-class="Toutes" class="prof-class-pill px-3 py-1 rounded-md font-mono text-xs font-semibold bg-amberlab text-slateboard-deep">Toutes</button>
+          <button onclick="setProfClassFilter('Première STL')" data-prof-class="Première STL" class="prof-class-pill px-3 py-1 rounded-md font-mono text-xs font-semibold bg-slateboard-deep text-parchment/80 border border-copper/40">Première STL</button>
+          <button onclick="setProfClassFilter('Terminale STL')" data-prof-class="Terminale STL" class="prof-class-pill px-3 py-1 rounded-md font-mono text-xs font-semibold bg-slateboard-deep text-parchment/80 border border-copper/40">Terminale STL</button>
+          <button onclick="setProfClassFilter('Autre')" data-prof-class="Autre" class="prof-class-pill px-3 py-1 rounded-md font-mono text-xs font-semibold bg-slateboard-deep text-parchment/80 border border-copper/40">Autre</button>
+        </div>
+        <span id="profSyncStatus" class="font-mono text-[11px] text-pyrex-light">● En attente de synchronisation...</span>
+      </div>
+
+      <!-- Tableau des élèves -->
+      <div class="p-4 sm:p-5 overflow-auto flex-1">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b-2 border-copper/60 font-mono text-[11px] uppercase text-amberlab">
+              <th class="py-2.5 px-3">Pseudo</th>
+              <th class="py-2.5 px-3">Classe</th>
+              <th class="py-2.5 px-3 text-right">Biots</th>
+              <th class="py-2.5 px-3 text-center">Activités</th>
+              <th class="py-2.5 px-3">Dernière activité & date</th>
+              <th class="py-2.5 px-3 text-right">Détail</th>
+            </tr>
+          </thead>
+          <tbody id="profTableBody" class="divide-y divide-copper/25 font-sans text-parchment/90"></tbody>
+        </table>
+        <div id="profEmptyState" class="hidden text-center py-10 font-mono text-xs text-parchment/60">
+          Aucun élève inscrit dans cette classe pour le moment.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT PRINCIPAL ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 0. CODE SECRET ENSEIGNANT (Modifie-le ici facilement !)
+     * =========================================================================
+     */
+    const CODE_PROF = "STL2026";
+    const CATEGORIES = [
+      {
+        id: 'microscope',
+        code: 'TIROIR-01',
+        name: 'TP & Protocoles',
+        description: 'Fiches milieux ECE, protocoles de laboratoire, verrerie et fiches techniques.',
+        icon: '🔬',
+        accent: 'border-pyrex'
+      },
+      {
+        id: 'erlenmeyer',
+        code: 'TIROIR-02',
+        name: 'Quiz rapides',
+        description: 'Tous les quiz auto-corrigés avec indices et explications : dilutions, Gram, moles, milieux.',
+        icon: '⚗️',
+        accent: 'border-amberlab'
+      },
+      {
+        id: 'tv',
+        code: 'TIROIR-03',
+        name: 'Capsules vidéo',
+        description: 'Tutoriels techniques, lecture de courbe et vocabulaire ETLV en vidéo.',
+        icon: '📺',
+        accent: 'border-copper'
+      },
+      {
+        id: 'cahier',
+        code: 'TIROIR-04',
+        name: 'Fiches méthodes',
+        description: 'Outils transversaux : démarche O-I-C, équations aux unités, rôles des composants.',
+        icon: '📓',
+        accent: 'border-burgundy'
+      },
+      {
+        id: 'boite',
+        code: 'TIROIR-05',
+        name: 'Énigmes & Escape',
+        description: 'Escape-games, cadenas numériques et enquêtes scientifiques.',
+        icon: '🔐',
+        accent: 'border-amberlab'
+      },
+      {
+    const RESOURCE_TYPES = [
+      'Tout',
+      'TP & Protocoles',
+      'Quiz rapides',
+      'Capsules vidéo',
+      'Fiches méthodes',
+      'Énigmes & Escape',
+      'Jeux interactifs'
+    ];
+    const RESSOURCES = [
+      {
+        id: 'STL-101',
+        title: 'Enquête au labo : contamination sur gélose',
+        category: 'arcade',
+        type: 'Jeux interactifs',
+        level: '1re STL',
+        duration: '20 min',
+        biots: 50,
+        codeSecret: 'PETRI',
+        description: 'Prototype jeu Godot : identifie la source de contamination d\'une boîte de Petri en interrogeant les techniciens et en analysant les colonies.',
+        demoType: 'quiz',
+        quizQuestion: 'Une colonie circulaire, lisse et blanche apparaît en dehors de la zone d\'ensemencement. Quelle est la première hypothèse ?',
+        quizOptions: ['Contamination aéroportée ou de la paillasse', 'Épuisement du milieu gélosé', 'Température d\'incubation trop basse'],
+        quizAnswer: 0
+      },
+      {
+        id: 'STL-102',
+        title: 'Équations aux unités : maîtriser les conversions',
+        category: 'cahier',
+        type: 'Fiches méthodes',
+        level: 'Transversal',
+        duration: '10 min',
+        biots: 10,
+        description: 'Méthode pas-à-pas pour convertir mg/L, g/L, mol/L et µL sans jamais se tromper de puissance de 10.',
+        demoType: 'info',
+        demoContent: 'Règle d\'or : remplace chaque unité par son équivalent avant de simplifier. Exemple : 1 mg/mL = (10⁻³ g) / (10⁻³ L) = 1 g/L.'
+      },
+      {
+        id: 'STL-103',
+        title: 'La démarche OIC en 3 étapes',
+        category: 'cahier',
+        type: 'Fiches méthodes',
+        level: 'Transversal',
+        duration: '8 min',
+        biots: 10,
+        description: 'Structurer ses réponses de biotechnologies et biochimie : Observer, Interpréter, Conclure.',
+        demoType: 'info',
+        demoContent: '1. OBSERVER (ce que je vois sans interpréter) → 2. INTERPRÉTER (j\'utilise mes connaissances scientifiques) → 3. CONCLURE (je réponds clairement au problème).'
+      },
+      {
+        id: 'STL-201',
+        title: 'Escape-game : Le secret du fermenteur',
+        category: 'boite',
+        type: 'Énigmes & Escape',
+        level: 'Tle STL',
+        duration: '45 min',
+        biots: 50,
+        codeSecret: 'BACILLUS',
+        description: 'Le bioréacteur s\'est arrêté avant la fin de la production. Résous 4 énigmes (pH, DO, dilution) pour débloquer le code de relance.',
+        demoType: 'code',
+        codeHint: 'Indice : 1 L de solution à 10⁻³ mol/L dilué au 1/10ᵉ donne une puissance de 10 égale à -4. Tape le chiffre 4.',
+        codeAnswer: '4'
+      },
+      {
+        id: 'STL-104',
+        title: 'Capsule : Lecture d\'une courbe d\'étalonnage',
+        category: 'tv',
+        type: 'Capsules vidéo',
+        level: '1re STL',
+        duration: '6 min',
+        biots: 10,
+        description: 'Vidéo courte pour tracer la droite d\'étalonnage A = f(C), vérifier la loi de Beer-Lambert et déterminer une concentration inconnue.',
+        demoType: 'info',
+        demoContent: 'Astuce vidéo : une droite passant par l\'origine traduit une proportionnalité directe entre l\'absorbance A et la concentration C (A = k · C).'
+      },
+      {
+        id: 'STL-202',
+        title: 'Flashcards vocabulaire labo en anglais',
+        category: 'tv',
+        type: 'Capsules vidéo',
+        level: 'Tle STL',
+        duration: '12 min',
+        biots: 15,
+        description: 'ETLV : révise le nom de la verrerie, des consignes de sécurité et des verbes d\'action de protocole en anglais.',
+        demoType: 'quiz',
+        quizQuestion: 'Comment dit-on « une fiole jaugée » en anglais scientifique (ETLV) ?',
+        quizOptions: ['Volumetric flask', 'Erlenmeyer beaker', 'Graduated spatula'],
+        quizAnswer: 0
+      },
+      {
+        id: 'STL-105',
+        title: 'Calculs de concentrations et dilutions',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: '1re STL',
+        duration: '15 min',
+        biots: 25,
+        description: 'Série d\'exercices auto-corrigés sur Cm = m/V, C = n/V et le facteur de dilution F = Cmère / Cfille.',
+        demoType: 'quiz',
+        quizQuestion: 'Tu dois préparer 100 mL de solution fille diluée au 1/10ᵉ. Quel volume de solution mère prélèves-tu ?',
+        quizOptions: ['10 mL', '1 mL', '50 mL'],
+        quizAnswer: 0
+      },
+      {
+        id: 'STL-106',
+        title: 'Quiz complet : Maîtriser les dilutions',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: '1re STL',
+        duration: '20 min',
+        biots: 40,
+        description: 'Quiz interactif de 20 questions avec indices et explications : relation Cmère·Vmère = Cfille·Vfille, facteur de dilution, verrerie et dilutions en série.',
+        demoType: 'multi-quiz',
+        questions: [
+          {
+            q: 'On souhaite préparer Vfille = 250 mL de glucose à Cfille = 2,0 g/L à partir d\'une solution mère à Cmère = 20,0 g/L. Quel volume Vmère doit-on prélever ?',
+            options: ['25,0 mL', '2,5 mL', '50,0 mL', '10,0 mL'],
+            answer: 0,
+            hint: 'Utilise la formule Vmère = (Cfille × Vfille) / Cmère.',
+            explanation: 'Vmère = (2,0 × 250) / 20,0 = 500 / 20 = 25,0 mL.\nOn dilue la solution par 10, donc on prélève un dixième du volume final.'
+          },
+          {
+            q: 'Quel est le facteur de dilution F lorsqu\'on prélève 5,0 mL de solution mère dans une fiole jaugée de 100,0 mL ?',
+            options: ['F = 5', 'F = 10', 'F = 20', 'F = 25'],
+            answer: 2,
+            hint: 'Le facteur de dilution F est égal à Vfille / Vmère.',
+            explanation: 'F = 100,0 / 5,0 = 20.\nLa solution fille sera donc 20 fois moins concentrée que la solution mère.'
+          },
+          {
+            q: 'Quelle verrerie doit-on utiliser pour préparer 50,0 mL de solution fille avec la plus grande précision ?',
+            options: ['Un bécher de 100 mL', 'Une fiole jaugée de 50,0 mL', 'Une éprouvette graduée de 50 mL', 'Un erlenmeyer de 50 mL'],
+            answer: 1,
+            hint: 'C\'est la verrerie à un seul trait de jauge qui sert à préparer un volume précis.',
+            explanation: 'La fiole jaugée est étalonnée pour contenir exactement le volume inscrit au trait de jauge.\nLes béchers et erlenmeyers ne servent jamais à mesurer un volume précis.'
+          },
+          {
+            q: 'On réalise deux dilutions successives au 1/10 d\'une solution à C0 = 4,5 × 10⁻² mol/L. Quelle est la concentration finale C2 ?',
+            options: ['4,5 × 10⁻¹ mol/L', '4,5 × 10⁻³ mol/L', '4,5 × 10⁻⁴ mol/L', '4,5 × 10⁻⁵ mol/L'],
+            answer: 2,
+            hint: 'Deux dilutions au 1/10 correspondent à un facteur global de 10 × 10 = 100.',
+            explanation: 'On divise la concentration par 100 (10²).\nLa puissance de 10 passe donc de -2 à -4 : 4,5 × 10⁻⁴ mol/L.'
+          },
+          {
+            q: 'Dans un tube contenant 9,0 mL d\'eau physiologique, un élève ajoute 1,0 mL de suspension bactérienne mère. Quel est le facteur de dilution ?',
+            options: ['F = 9', 'F = 10', 'F = 11', 'F = 0,1'],
+            answer: 1,
+            hint: 'Calcule d\'abord le volume total : Vfille = Veau + Vmère.',
+            explanation: 'Le volume total est de 9,0 + 1,0 = 10,0 mL.\nOn a donc F = Vfille / Vmère = 10,0 / 1,0 = 10.'
+          },
+          {
+            q: 'Quelle quantité de matière n de soluté contient une solution fille après dilution par 5 d\'un prélèvement de 10,0 mL de solution mère ?',
+            options: ['Elle est divisée par 5', 'Elle est multipliée par 5', 'Elle reste inchangée', 'Elle devient nulle'],
+            answer: 2,
+            hint: 'Quand on ajoute de l\'eau pure, est-ce qu\'on ajoute ou retire des molécules de soluté ?',
+            explanation: 'Ajouter de l\'eau (diluant) ne change pas le nombre de moles de soluté prélevées.\nC\'est cette conservation qui donne la formule Cmère·Vmère = Cfille·Vfille.'
+          },
+          {
+            q: 'On dispose d\'une solution mère à 500 mg/L. On veut 20,0 mL de solution fille à 0,10 g/L. Quel volume Vmère prélever ?',
+            options: ['4,0 mL', '2,0 mL', '10,0 mL', '5,0 mL'],
+            answer: 0,
+            hint: 'Convertis d\'abord les concentrations dans la même unité (ex : 500 mg/L = 0,50 g/L).',
+            explanation: 'Cmère = 0,50 g/L et Cfille = 0,10 g/L, donc F = 5.\nVmère = Vfille / F = 20,0 / 5 = 4,0 mL.'
+          },
+          {
+            q: 'Lors de l\'ajustement au trait de jauge d\'une fiole jaugée, où doit se situer le ménisque du liquide ?',
+            options: ['Le haut du ménisque tangent au trait', 'Le bas du ménisque tangent au trait', 'Le milieu du ménisque sur le trait'],
+            answer: 1,
+            hint: 'Regarde bien la courbe creuse formée par l\'eau à hauteur des yeux.',
+            explanation: 'En solution aqueuse, le liquide remonte légèrement sur les parois en formant un ménisque.\nLa lecture se fait toujours à hauteur des yeux, le bas du ménisque posé sur le trait.'
+          },
+          {
+            q: 'Dans quel ordre logique effectuer les étapes d\'une dilution en fiole jaugée ?',
+            options: [
+              'Compléter aux deux tiers, prélever, agiter, ajuster',
+              'Prélever, introduire, compléter aux deux tiers, agiter, ajuster',
+              'Ajuster, prélever, introduire, agiter'
+            ],
+            answer: 1,
+            hint: 'On agite une première fois avant de finir de remplir jusqu\'au trait de jauge.',
+            explanation: 'On introduit d\'abord le prélèvement, puis on remplit aux 2/3 pour agiter sans risque de déborder.\nEnfin, on ajuste au trait de jauge à la pipette Pasteur.'
+          },
+          {
+            q: 'On dilue une solution de NaCl d\'un facteur F = 25 pour obtenir 500,0 mL de solution fille. Quel volume de solution mère faut-il ?',
+            options: ['12,5 mL', '20,0 mL', '25,0 mL', '40,0 mL'],
+            answer: 1,
+            hint: 'Divise simplement le volume final par le facteur de dilution F.',
+            explanation: 'Vmère = Vfille / F = 500,0 / 25 = 20,0 mL.\nIl faudra prélever 20,0 mL avec une pipette jaugée et compléter jusqu\'à 500 mL.'
+          },
+          {
+            q: 'Pour réaliser une dilution au 1/4 d\'une solution de bleu de méthylène, quel volume d\'eau distillée doit-on ajouter à 15,0 mL de solution mère ?',
+            options: ['30,0 mL', '45,0 mL', '60,0 mL', '15,0 mL'],
+            answer: 1,
+            hint: 'Calcule d\'abord le volume total (15 × 4), puis enlève le volume de solution mère.',
+            explanation: 'Le volume total final est Vfille = 4 × 15,0 = 60,0 mL.\nLe volume d\'eau à ajouter est donc 60,0 - 15,0 = 45,0 mL.'
+          },
+          {
+            q: 'Quelle est la concentration massique obtenue en versant 2,0 mL d\'une solution mère à 1,5 g/L dans une fiole jaugée de 25,0 mL ?',
+            options: ['0,12 g/L', '0,06 g/L', '0,30 g/L', '0,75 g/L'],
+            answer: 0,
+            hint: 'Applique Cfille = (Cmère × Vmère) / Vfille.',
+            explanation: 'Cfille = (1,5 × 2,0) / 25,0 = 3,0 / 25,0 = 0,12 g/L.\nOn vérifie que la solution fille est bien plus faible que la mère (1,5 g/L).'
+          },
+          {
+            q: 'Un technicien prélève 100 µL de sérum et les mélange avec 900 µL de tampon PBS. Quel est le facteur de dilution du sérum ?',
+            options: ['F = 9', 'F = 10', 'F = 100', 'F = 0,1'],
+            answer: 1,
+            hint: 'N\'oublie pas d\'additionner le sérum et le tampon pour trouver Vtotal.',
+            explanation: 'Vtotal = 100 + 900 = 1000 µL.\nLe facteur de dilution est F = 1000 / 100 = 10.'
+          },
+          {
+            q: 'Quelle pipette est la plus adaptée pour prélever exactement 10,0 mL de solution mère avec une précision optimale ?',
+            options: ['Une pipette graduée de 20 mL', 'Une pipette Pasteur', 'Une pipette jaugée de 10,0 mL', 'Une éprouvette de 10 mL'],
+            answer: 2,
+            hint: 'Privilégie toujours la verrerie « jaugée » pour un volume unique précis.',
+            explanation: 'La pipette jaugée de 10,0 mL offre la plus faible incertitude de mesure.\nLa pipette Pasteur n\'est pas graduée et sert uniquement à ajuster au goutte-à-goutte.'
+          },
+          {
+            q: 'Quel est le volume total obtenu si on mélange 2,0 mL de solution mère avec 18,0 mL de diluant ?',
+            options: ['16,0 mL', '18,0 mL', '20,0 mL', '36,0 mL'],
+            answer: 2,
+            hint: 'Additionne les deux volumes mélangés.',
+            explanation: 'Vtotal = Vmère + Vdiluant = 2,0 + 18,0 = 20,0 mL.\nCela correspond à une dilution au 1/10 (F = 10).'
+          },
+          {
+            q: 'Une solution mère a une concentration de 1,0 mol/L. Après une dilution au 1/50, quelle est la concentration fille ?',
+            options: ['0,02 mol/L', '0,05 mol/L', '0,2 mol/L', '50 mol/L'],
+            answer: 0,
+            hint: 'Divise 1,0 par 50.',
+            explanation: 'Cfille = Cmère / 50 = 1,0 / 50 = 0,02 mol/L (soit 2,0 × 10⁻² mol/L).\nUne dilution diminue toujours la concentration.'
+          },
+          {
+            q: 'On réalise 3 dilutions en cascade au 1/10 (d1, d2, d3). Quel est le facteur de dilution global dans le tube d3 ?',
+            options: ['F = 30', 'F = 100', 'F = 1000', 'F = 10 000'],
+            answer: 2,
+            hint: 'Les facteurs de dilution se multiplient entre eux (10 × 10 × 10).',
+            explanation: 'En série, on multiplie les facteurs : Fglobal = 10 × 10 × 10 = 10³ = 1000.\nLa concentration du tube d3 est donc divisée par 1000.'
+          },
+          {
+            q: 'Pour homogénéiser une solution dans une fiole jaugée après avoir ajusté au trait de jauge, que doit-on faire ?',
+            options: ['Souffler dans la fiole', 'Boucher et retourner la fiole plusieurs fois', 'Chauffer doucement', 'Ajouter quelques gouttes d\'eau'],
+            answer: 1,
+            hint: 'Il faut que le mélange soit uniforme sans perdre une seule goutte.',
+            explanation: 'On met le bouchon et on effectue plusieurs retournements lents.\nCela assure une concentration identique partout dans la fiole.'
+          },
+          {
+            q: 'Convertis 250 µL en millilitres (mL) :',
+            options: ['25 mL', '2,5 mL', '0,25 mL', '0,025 mL'],
+            answer: 2,
+            hint: '1 mL = 1000 µL, il faut donc diviser par 1000.',
+            explanation: 'Pour passer des µL aux mL, on décale la virgule de 3 rangs vers la gauche.\n250 µL = 250 / 1000 mL = 0,25 mL.'
+          },
+          {
+            q: 'La relation de dilution Cmère · Vmère = Cfille · Vfille traduit :',
+            options: [
+              'La conservation du volume total',
+              'La conservation de la quantité de matière de soluté',
+              'La conservation de la masse de solvant',
+              'L\'égalité des facteurs de dilution'
+            ],
+            answer: 1,
+            hint: 'Que représente le produit C × V ?',
+            explanation: 'Le produit C × V correspond à la quantité de matière n (en moles).\nÉcrire Cmère·Vmère = Cfille·Vfille signifie que nmère = nfille.'
+          }
+        ]
+      },
+      {
+        id: 'STL-107',
+        title: 'Quiz : La coloration de Gram',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: '1re STL',
+        duration: '15 min',
+        biots: 30,
+        description: 'Entraîne-toi sur les relations C = n/V, n = m/M et C = Cm/M pour calculer rapidement une concentration molaire en STL.',
+        demoType: 'multi-quiz',
+        questions: [
+          {
+            q: 'Quelle est la formule de la concentration molaire C (en mol/L) ?',
+            options: ['C = n × V', 'C = n / V', 'C = V / n', 'C = m / V'],
+            answer: 1,
+            hint: 'L\'unité mol/L indique que l\'on divise des moles par des litres.',
+            explanation: 'C = n / V avec n la quantité de matière en moles et V le volume en litres.\nAttention à toujours convertir les mL en L !'
+          },
+          {
+            q: 'On dissout 0,25 mol de glucose dans 0,50 L d\'eau. Quelle est la concentration molaire C ?',
+            options: ['0,125 mol/L', '0,50 mol/L', '2,0 mol/L', '0,25 mol/L'],
+            answer: 1,
+            hint: 'Divise 0,25 par 0,50.',
+            explanation: 'C = n / V = 0,25 / 0,50 = 0,50 mol/L.\nDiviser par 0,5 revient à multiplier par 2.'
+          },
+          {
+            q: 'On dissout 0,10 mol de NaCl dans 200 mL de solution. Quelle est la concentration molaire C ?',
+            options: ['0,0005 mol/L', '0,05 mol/L', '0,50 mol/L', '2,0 mol/L'],
+            answer: 2,
+            hint: 'Convertis d\'abord 200 mL en litres (0,200 L).',
+            explanation: 'V = 200 mL = 0,200 L, donc C = 0,10 / 0,200 = 0,50 mol/L.\nL\'oubli de la conversion mL → L est l\'erreur la plus fréquente.'
+          },
+          {
+            q: 'Quelle quantité de matière n (en mol) contient 250 mL d\'une solution à C = 0,40 mol/L ?',
+            options: ['0,10 mol', '1,0 mol', '100 mol', '0,625 mol'],
+            answer: 0,
+            hint: 'Utilise n = C × V avec V en litres.',
+            explanation: 'V = 0,250 L, donc n = 0,40 × 0,250 = 0,10 mol.\nVérifie que l\'unité finale est bien en moles : (mol/L) × L = mol.'
+          },
+          {
+            q: 'Quel lien existe-t-il entre concentration molaire C et concentration massique Cm ?',
+            options: ['C = Cm × M', 'C = Cm / M', 'Cm = C / M', 'C = Cm + M'],
+            answer: 1,
+            hint: 'La masse molaire M s\'exprime en g/mol.',
+            explanation: 'On a Cm = C × M, donc C = Cm / M.\nEn unités : (g/L) / (g/mol) = mol/L.'
+          },
+          {
+            q: 'Une solution de glucose (M = 180 g/mol) a une concentration massique Cm = 9,0 g/L. Quelle est sa concentration molaire C ?',
+            options: ['0,05 mol/L', '0,50 mol/L', '20 mol/L', '1620 mol/L'],
+            answer: 0,
+            hint: 'Divise Cm par M : 9,0 / 180.',
+            explanation: 'C = Cm / M = 9,0 / 180 = 0,05 mol/L (soit 5,0 × 10⁻² mol/L).\nC\'est une formule très utile en biochimie clinique.'
+          },
+          {
+            q: 'Quelle masse m de NaCl (M = 58,5 g/mol) faut-il peser pour préparer 1,0 L à C = 0,20 mol/L ?',
+            options: ['1,17 g', '11,7 g', '5,85 g', '29,2 g'],
+            answer: 1,
+            hint: 'Calcule d\'abord n = C × V, puis m = n × M.',
+            explanation: 'n = 0,20 × 1,0 = 0,20 mol.\nPuis m = n × M = 0,20 × 58,5 = 11,7 g.'
+          },
+          {
+            q: 'Si on divise le volume V par 2 tout en gardant la même quantité de matière n, la concentration C :',
+            options: ['Est divisée par 2', 'Reste identique', 'Est multipliée par 2', 'Est multipliée par 4'],
+            answer: 2,
+            hint: 'Regarde la place de V dans la fraction C = n / V.',
+            explanation: 'C et V sont inversement proportionnels.\nMoins de solvant pour autant de soluté = solution deux fois plus concentrée.'
+          }
+        ]
+      },
+      {
+        id: 'STL-109',
+        title: 'Quiz : Conversions moles & grammes',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: 'Transversal',
+        duration: '12 min',
+        biots: 30,
+        description: 'Conversions rapides dans les deux sens entre g, mg, µg, kg et mol, mmol, µmol, nmol.',
+        demoType: 'multi-quiz',
+        questions: [
+          {
+            q: 'Convertis 2,5 g en milligrammes (mg) :',
+            options: ['0,0025 mg', '25 mg', '250 mg', '2500 mg'],
+            answer: 3,
+            hint: '1 g = 1000 mg (on décale de 3 rangs vers la droite).',
+            explanation: 'Pour passer des g aux mg, on multiplie par 1000 (10³).\n2,5 × 1000 = 2500 mg.'
+          },
+          {
+            q: 'Convertis 450 mg en grammes (g) :',
+            options: ['0,045 g', '0,45 g', '4,5 g', '45 g'],
+            answer: 1,
+            hint: '1 mg = 10⁻³ g (divise par 1000).',
+            explanation: 'On décale la virgule de 3 rangs vers la gauche.\n450 mg = 450 × 10⁻³ g = 0,45 g.'
+          },
+          {
+            q: 'Convertis 0,03 mol en millimoles (mmol) :',
+            options: ['3 mmol', '30 mmol', '300 mmol', '0,00003 mmol'],
+            answer: 1,
+            hint: '1 mol = 1000 mmol.',
+            explanation: 'On multiplie par 1000 pour passer des mol aux mmol.\n0,03 × 1000 = 30 mmol.'
+          },
+          {
+            q: 'Convertis 120 µmol en millimoles (mmol) :',
+            options: ['0,12 mmol', '1,2 mmol', '12 mmol', '120 000 mmol'],
+            answer: 0,
+            hint: '1 mmol = 1000 µmol (on divise par 1000).',
+            explanation: 'L\'écart entre µ (10⁻⁶) et m (10⁻³) est de 3 puissances de 10.\n120 µmol = 120 / 1000 = 0,12 mmol.'
+          },
+          {
+            q: 'Convertis 5,0 mg en microgrammes (µg) :',
+            options: ['0,005 µg', '50 µg', '500 µg', '5000 µg'],
+            answer: 3,
+            hint: '1 mg = 1000 µg.',
+            explanation: 'De milli (10⁻³) à micro (10⁻⁶), on multiplie par 1000.\n5,0 mg = 5000 µg.'
+          },
+          {
+            q: 'Convertis 0,0045 kg en grammes (g) :',
+            options: ['0,45 g', '4,5 g', '45 g', '450 g'],
+            answer: 1,
+            hint: '1 kg = 1000 g.',
+            explanation: 'On multiplie par 1000 (on décale la virgule de 3 rangs vers la droite).\n0,0045 kg = 4,5 g.'
+          },
+          {
+            q: 'Convertis 800 nmol en micromoles (µmol) :',
+            options: ['0,08 µmol', '0,8 µmol', '8 µmol', '800 000 µmol'],
+            answer: 1,
+            hint: '1 µmol = 1000 nmol.',
+            explanation: 'De nano (10⁻⁹) à micro (10⁻⁶), on divise par 1000.\n800 nmol = 0,8 µmol.'
+          },
+          {
+            q: 'Convertis 0,75 mmol en moles (mol) :',
+            options: ['7,5 × 10⁻⁴ mol', '7,5 × 10⁻² mol', '750 mol', '0,075 mol'],
+            answer: 0,
+            hint: 'Multiplie 0,75 par 10⁻³.',
+            explanation: '0,75 mmol = 0,75 × 10⁻³ mol = 0,00075 mol.\nEn notation scientifique, cela s\'écrit 7,5 × 10⁻⁴ mol.'
+          }
+        ]
+      },
+      {
+        id: 'STL-203',
+        title: 'Énigme : Quelle souche de Bacillus subtilis ?',
+        category: 'boite',
+        type: 'Énigmes & Escape',
+        level: 'Tle STL',
+        duration: '15 min',
+        biots: 25,
+        description: 'À partir d\'indices morphologiques et de résultats de galerie biochimique, retrouve la souche exacte parmi 4 isolats.',
+        demoType: 'quiz',
+        quizQuestion: 'Bacillus subtilis est une bactérie en forme de :',
+        quizOptions: ['Bacille à Gram positif', 'Coque à Gram négatif', 'Spirille strictement anaérobie'],
+        quizAnswer: 0
+      },
+      {
+        id: 'STL-110',
+        title: 'Jeu : Défi Microscope optique',
+        category: 'arcade',
+        type: 'Jeux interactifs',
+        level: '1re STL',
+        duration: '10 min',
+        biots: 35,
+        description: 'Mini-jeu en 3 manches : règle la mise au point (vis macrométrique & micrométrique), calcule le grossissement total et identifie les parties du microscope.',
+        demoType: 'microscope-game'
+      },
+      {
+        id: 'STL-111',
+        title: 'Méthode : Milieux de culture & démarche O-I-C',
+        category: 'cahier',
+        type: 'Fiches méthodes',
+        level: 'Transversal',
+        duration: '10 min',
+        biots: 15,
+        description: 'Synthèse issue des fiches milieux ECE : définitions (sélectif, différentiel, non sélectif/riche), rôles des composants (peptones, extraits, agar, indicateur de pH) et rédaction modèle O-I-C.',
+        demoType: 'info',
+        demoContent: '1) DÉFINITIONS : Un milieu SÉLECTIF contient un agent inhibiteur (ex : cristal violet et désoxycholate pour Drigalski, forte concentration en NaCl pour Chapman, chloramphénicol en option sur Sabouraud). Un milieu DIFFÉRENTIEL révèle un caractère biochimique grâce à un substrat + un indicateur de pH (Drigalski : lactose + BBT ; Chapman : mannitol + rouge de phénol). Un milieu NON SÉLECTIF / ENRICHI (ex : Sabouraud riche en glucose, pH 5,7) favorise la pousse des levures et moisissures. 2) RÔLES : Peptones = sources de C, N et énergie • Extrait de levure / viande = facteurs de croissance (vitamines...) • Thiosulfate de sodium = minéraux (soufre) • Agar = gélifiant. 3) DÉMARCHE O-I-C : O (Observation) : « Le milieu est devenu jaune » • I (Interprétation) : « La souche a utilisé le lactose/mannitol comme source de C et d\'énergie, produisant de l\'acide qui a fait virer l\'indicateur de pH au jaune » • C (Conclusion) : « La souche est lactose + (ou mannitol +) ».'
+      },
+      {
+        id: 'STL-112',
+        title: 'Quiz : Milieux Drigalski, Chapman & Sabouraud',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: '1re STL',
+        duration: '15 min',
+        biots: 35,
+        description: '8 questions basées exclusivement sur tes fiches milieux : sélectivité, rôle des composants, indicateurs colorés et interprétation O-I-C.',
+        demoType: 'multi-quiz',
+        questions: [
+          {
+            q: 'Dans la gélose de Drigalski, quels composants jouent le rôle d\'agents sélectifs inhibant les bactéries Gram + ?',
+            options: ['Le lactose et le bleu de bromothymol', 'Le cristal violet et le désoxycholate de sodium', 'Les peptones et l\'agar', 'Le chlorure de sodium très concentré'],
+            answer: 1,
+            hint: 'Relis la fiche Drigalski : ce sont les deux molécules qui ne laissent pousser que les bacilles Gram -.',
+            explanation: 'Le cristal violet et le désoxycholate de sodium inhibent les souches Gram +.\nLa gélose de Drigalski est donc sélective des bacilles Gram -.'
+          },
+          {
+            q: 'Dans la gélose de Chapman, quel est l\'agent sélectif qui permet de sélectionner les bactéries halophiles (genre Staphylococcus) ?',
+            options: ['Le rouge de phénol', 'Le mannitol', 'Le chlorure de sodium (NaCl) très concentré', 'Le chloramphénicol'],
+            answer: 2,
+            hint: '« Halophile » signifie qui aime le sel.',
+            explanation: 'La forte concentration en NaCl inhibe la plupart des autres genres bactériens.\nSeules les bactéries halophiles comme Staphylococcus peuvent pousser.'
+          },
+          {
+            q: 'Quel est le rôle des peptones dans les géloses Drigalski, Chapman et Sabouraud ?',
+            options: ['Gélifier le milieu', 'Sources de carbone (C), d\'azote (N) et d\'énergie', 'Rendre le milieu sélectif', 'Révéler l\'acidification du milieu'],
+            answer: 1,
+            hint: 'C\'est l\'aliment nutritif de base commun aux trois milieux.',
+            explanation: 'Les peptones apportent les sources de C, de N et d\'énergie.\nL\'extrait de levure et de viande apportent eux les facteurs de croissance (vitamines...).'
+          },
+          {
+            q: 'Sur la gélose de Drigalski, quel indicateur coloré de pH vire au jaune lorsque la souche utilise le lactose ?',
+            options: ['Le rouge de phénol', 'Le cristal violet', 'Le bleu de bromothymol (BBT)', 'Le thiosulfate de sodium'],
+            answer: 2,
+            hint: 'Au départ (pH 7,4), la gélose de Drigalski est bleu-vert.',
+            explanation: 'L\'indicateur de pH est le bleu de bromothymol.\nLa production d\'acide lors de l\'utilisation du lactose le fait virer du bleu-vert au jaune.'
+          },
+          {
+            q: 'La gélose Sabouraud est un milieu non sélectif riche en glucose (pH 5,7). Comment peut-on la rendre sélective des levures et moisissures ?',
+            options: ['En ajoutant du lactose', 'En ajoutant du chloramphénicol', 'En ajoutant du rouge de phénol', 'En abaissant la température à 4°C'],
+            answer: 1,
+            hint: 'Cet antibiotique bloque la croissance des bactéries.',
+            explanation: 'L\'ajout de chloramphénicol inhibe les bactéries.\nLe milieu Sabouraud devient alors sélectif des levures et moisissures.'
+          },
+          {
+            q: 'Dans une gélose de Chapman (rouge au départ, pH 7,4), une colonie fait virer le milieu au jaune. Quelle est la bonne interprétation (étape I de l\'O-I-C) ?',
+            options: [
+              'La souche est mannitol +.',
+              'Le milieu est devenu jaune autour des colonies.',
+              'La souche a utilisé le mannitol comme source de C et d\'énergie, produisant de l\'acide qui a fait virer le rouge de phénol au jaune.',
+              'La souche est un bacille Gram -.'
+            ],
+            answer: 2,
+            hint: 'Attention à ne pas confondre Observation (ce qu\'on voit), Interprétation (pourquoi) et Conclusion.',
+            explanation: 'L\'interprétation explique le phénomène biochimique : utilisation du mannitol → production d\'acide → virage de l\'indicateur au jaune.\nLa conclusion sera simplement : la souche est mannitol +.'
+          },
+          {
+            q: 'Quelle est la définition exacte d\'un milieu différentiel (comme Drigalski ou Chapman) ?',
+            options: [
+              'Un milieu qui empêche toutes les bactéries de pousser',
+              'Un milieu qui permet de lire un caractère biochimique (ex : lactose ou mannitol)',
+              'Un milieu qui contient uniquement de l\'agar et de l\'eau',
+              'Un milieu réservé exclusivement aux moisissures'
+            ],
+            answer: 1,
+            hint: 'Il permet de différencier des souches entre elles grâce à un virage de couleur.',
+            explanation: 'Un milieu différentiel permet de mettre en évidence un caractère biochimique.\nPar exemple, Drigalski différencie lactose + (jaune) et lactose - (bleu-vert).'
+          },
+          {
+            q: 'Sur une gélose de Drigalski, des colonies bleues à bleu-vert apparaissent après incubation. Que peut-on conclure ?',
+            options: [
+              'La souche est probablement un bacille Gram - et elle est lactose -.',
+              'La souche est Staphylococcus mannitol +.',
+              'La souche est lactose +.',
+              'La gélose contient trop de glucose.'
+            ],
+            answer: 0,
+            hint: 'Si le milieu reste bleu-vert, l\'indicateur n\'a pas viré au jaune.',
+            explanation: 'La présence de colonies indique un bacille Gram - (car le milieu est sélectif).\nComme le milieu reste bleu-vert, la souche n\'a pas acidifié le lactose : elle est lactose -.'
+          }
+        ]
+      },
+      {
+        id: 'STL-113',
+        title: 'Jeu : Défi Labo (Milieux & O-I-C)',
+        category: 'arcade',
+        type: 'Jeux interactifs',
+        level: '1re STL',
+        duration: '10 min',
+        biots: 40,
+        description: 'Mini-jeu en 3 manches basé sur tes fiches milieux : associe la bonne boîte au résultat, identifie le rôle d\'un composant et reconstitue une démarche O-I-C dans l\'ordre.',
+        demoType: 'milieux-game'
+      },
+      {
+        id: 'STL-114',
+        title: 'Méthode : Métrologie, écart expérimental & compte-rendu',
+        category: 'cahier',
+        type: 'Fiches méthodes',
+        level: 'Transversal',
+        duration: '12 min',
+        biots: 15,
+        description: 'Comprendre la répétabilité (écart |y₁ - y₂| comparé à r dans la même unité), l\'exactitude avec solution contrôle (yc) et bien écrire le résultat final avec son incertitude U.',
+        demoType: 'info',
+        demoContent: '1) DOUBLE ESSAI & RÉPÉTABILITÉ (Partie 2) : On calcule D\'ABORD l\'écart expérimental entre nos deux valeurs : |y₁ - y₂|. Dans un SECOND temps, on le compare à r (l\'écart maximal toléré), TOUJOURS DANS LA MÊME UNITE ! • Si |y₁ - y₂| ≤ r : les deux valeurs sont compatibles → on retient la moyenne (y₁ + y₂) / 2. • Si |y₁ - y₂| > r : les valeurs ne sont pas compatibles → il faut rechercher et corriger la cause de l\'incompatibilité. 2) SOLUTION CONTRÔLE (Partie 1) : On vérifie que la valeur mesurée yc est dans l\'intervalle [Linf ; Lsup]. Si Linf < yc < Lsup → conditions du jour satisfaisantes, les mesures de l\'échantillon sont acceptées. Sinon → mesures non acceptées, on cherche la cause de l\'inexactitude. 3) ÉCRITURE DANS LE COMPTE-RENDU (Partie 3) : Grandeur (analyte ; système) = (valeur retenue ± U) unité — avec le dernier chiffre significatif de la valeur retenue à la MÊME position décimale que U. Exemple : ρ(glucose ; sirop) = (20,7 ± 0,5) g·L⁻¹.'
+      },
+      {
+        id: 'STL-115',
+        title: 'Quiz Métrologie (1re) : Compatibilité & résultat',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: '1re STL',
+        duration: '15 min',
+        biots: 35,
+        description: '8 questions basées sur la partie 2 de l\'aide-mémoire : calcul de l\'écart |y₁ - y₂|, comparaison avec r (même unité), valeur retenue et écriture avec l\'incertitude U.',
+        demoType: 'multi-quiz',
+        questions: [
+          {
+            q: 'Lors d\'une mesure en double essai (y₁ et y₂), quelle est la TOUTE première étape avant de comparer à la limite de répétabilité r ?',
+            options: [
+              'Calculer la moyenne (y₁ + y₂) / 2',
+              'Calculer l\'écart expérimental |y₁ - y₂|',
+              'Ajouter l\'incertitude U à y₁',
+              'Diviser r par 2'
+            ],
+            answer: 1,
+            hint: 'On vérifie d\'abord à quel point nos deux mesures sont éloignées l\'une de l\'autre.',
+            explanation: 'On calcule d\'abord l\'écart expérimental |y₁ - y₂| (toujours positif).\nC\'est seulement dans un second temps qu\'on le compare à r (l\'écart maximal toléré).'
+          },
+          {
+            q: 'Un élève obtient y₁ = 12,4 g/L et y₂ = 12,9 g/L. On donne r = 0,6 g/L. Quel est l\'écart expérimental et les valeurs sont-elles compatibles ?',
+            options: [
+              '|y₁ - y₂| = 0,5 g/L ≤ 0,6 g/L : compatibles',
+              '|y₁ - y₂| = 0,5 g/L > 0,6 g/L : non compatibles',
+              '|y₁ - y₂| = 25,3 g/L > 0,6 g/L : non compatibles',
+              'Impossible de conclure'
+            ],
+            answer: 0,
+            hint: 'Calcule |12,4 - 12,9|, puis compare ce résultat à r = 0,6 g/L.',
+            explanation: 'L\'écart expérimental est |12,4 - 12,9| = 0,5 g/L.\nComme 0,5 g/L ≤ 0,6 g/L (r), les deux valeurs sont compatibles entre elles.'
+          },
+          {
+            q: 'On mesure y₁ = 20,2 mg/L et y₂ = 21,0 mg/L. La limite de répétabilité est r = 0,5 mg/L. Quelle conclusion écrire dans le compte-rendu ?',
+            options: [
+              'Elles sont compatibles, on retient 20,6 mg/L',
+              'Elles ne sont pas compatibles car 0,8 mg/L > 0,5 mg/L : il faut rechercher et corriger la cause',
+              'On garde uniquement la plus grande valeur y₂ = 21,0 mg/L',
+              'On double la valeur de r pour que ça passe'
+            ],
+            answer: 1,
+            hint: 'Calcule l\'écart : |20,2 - 21,0| = 0,8 mg/L. Est-il inférieur ou égal à r ?',
+            explanation: 'L\'écart expérimental est 0,8 mg/L, ce qui est supérieur à r = 0,5 mg/L.\nLes valeurs y₁ et y₂ ne sont pas compatibles : il faut rechercher et corriger la cause de l\'incompatibilité.'
+          },
+          {
+            q: 'Un élève trouve |y₁ - y₂| = 0,40 g/L et lit dans le sujet r = 500 mg/L. Quelle précaution indispensable doit-il prendre avant de conclure ?',
+            options: [
+              'Comparer directement 0,40 et 500',
+              'Convertir pour que l\'écart expérimental et r soient dans la même unité',
+              'Diviser 0,40 par 500',
+              'Oublier les unités'
+            ],
+            answer: 1,
+            hint: 'On ne peut jamais comparer des grammes par litre avec des milligrammes par litre !',
+            explanation: 'Il faut convertir dans la même unité : r = 500 mg/L = 0,50 g/L.\nOn compare alors 0,40 g/L ≤ 0,50 g/L : les deux valeurs sont compatibles.'
+          },
+          {
+            q: 'Lorsque y₁ = 8,2 g/L et y₂ = 8,6 g/L sont compatibles (r = 0,5 g/L), quelle est la valeur retenue ?',
+            options: ['8,2 g/L', '8,6 g/L', '8,4 g/L (la moyenne)', '0,4 g/L (l\'écart)'],
+            answer: 2,
+            hint: 'Utilise la formule (y₁ + y₂) / 2.',
+            explanation: 'Lorsque les deux valeurs sont compatibles, la valeur retenue est la moyenne.\n(8,2 + 8,6) / 2 = 8,4 g/L.'
+          },
+          {
+            q: 'Que signifie concrètement le paramètre r (limite de répétabilité) dans le critère |y₁ - y₂| ≤ r ?',
+            options: [
+              'L\'écart maximal toléré entre deux mesures d\'un même échantillon en conditions de répétabilité',
+              'La moyenne des deux mesures',
+              'L\'incertitude finale à écrire après le symbole ±',
+              'La concentration de la solution contrôle'
+            ],
+            answer: 0,
+            hint: 'r fixe la barre à ne pas dépasser pour que deux essais soient jugés cohérents entre eux.',
+            explanation: 'r représente l\'écart maximal toléré entre deux essais réalisés dans les mêmes conditions.\nSi l\'écart expérimental dépasse r, la répétabilité n\'est pas satisfaisante.'
+          },
+          {
+            q: 'On retient la valeur 20,74 g/L avec une incertitude U = 0,5 g/L. Quelle est l\'écriture CORRECTE dans le compte-rendu ?',
+            options: [
+              'ρ(glucose ; sirop) = (20,74 ± 0,5) g·L⁻¹',
+              'ρ(glucose ; sirop) = (20,7 ± 0,5) g·L⁻¹',
+              'ρ(glucose ; sirop) = 20,7 ± 0,54 g·L⁻¹',
+              '20,7 g/L'
+            ],
+            answer: 1,
+            hint: 'Le dernier chiffre significatif de la valeur retenue doit être à la même position décimale que celui de U.',
+            explanation: 'U = 0,5 est au dixième (1 chiffre après la virgule), donc la valeur retenue doit aussi s\'arrêter au dixième.\nOn écrit : ρ(glucose ; sirop) = (20,7 ± 0,5) g·L⁻¹.'
+          },
+          {
+            q: 'Quelle est la syntaxe officielle de l\'expression d\'un résultat de mesure selon l\'aide-mémoire ECE ?',
+            options: [
+              'Résultat = valeur ± r',
+              'Grandeur (analyte ; système) = (valeur retenue ± U) unité',
+              'valeur retenue + U',
+              'analyte = (y₁ + y₂) / 2'
+            ],
+            answer: 1,
+            hint: 'On précise toujours ce qu\'on mesure (grandeur, analyte, système), puis (valeur retenue ± U) et l\'unité.',
+            explanation: 'La forme attendue est : Grandeur (analyte ; système) = (valeur retenue ± U) unité.\nU est l\'incertitude fournie dans le sujet d\'examen.'
+          }
+        ]
+      },
+      {
+        id: 'STL-116',
+        title: 'Quiz Métrologie (Tle) : Étalon contrôle & acceptabilité',
+        category: 'erlenmeyer',
+        type: 'Quiz rapides',
+        level: 'Tle STL',
+        duration: '15 min',
+        biots: 35,
+        description: '8 questions basées sur la partie 1 de l\'aide-mémoire : solution contrôle (yc), intervalle [Linf ; Lsup], conditions du jour et acceptation des résultats.',
+        demoType: 'multi-quiz',
+        questions: [
+          {
+            q: 'À quoi sert la solution contrôle (ou étalon contrôle) lors d\'une analyse en laboratoire ?',
+            options: [
+              'À vérifier l\'exactitude de mesure pour évaluer l\'acceptabilité des valeurs mesurées pour l\'échantillon',
+              'À remplacer la mesure en double essai de l\'échantillon',
+              'À rincer la verrerie avant le dosage',
+              'À calculer l\'écart |y₁ - y₂|'
+            ],
+            answer: 0,
+            hint: 'C\'est l\'étape indispensable de la partie 1 de l\'aide-mémoire.',
+            explanation: 'Les valeurs mesurées pour l\'échantillon ne sont acceptées que si l\'exactitude a été vérifiée avec une solution contrôle.\nCela permet de savoir si les conditions du jour sont satisfaisantes.'
+          },
+          {
+            q: 'À quelle condition expérimentale doit-on obligatoirement soumettre l\'échantillon et la solution contrôle ?',
+            options: [
+              'Les analyser deux jours différents',
+              'Les traiter dans les mêmes conditions expérimentales',
+              'Les diluer avec deux solvants différents',
+              'Les mesurer avec deux appareils différents'
+            ],
+            answer: 1,
+            hint: 'Pour que le contrôle soit fiable, il doit subir exactement le même protocole que l\'échantillon.',
+            explanation: 'L\'échantillon et la solution contrôle doivent être traités dans les mêmes conditions expérimentales.\nSans cela, le contrôle ne permet pas de valider la procédure de mesure du jour.'
+          },
+          {
+            q: 'Quel critère mathématique doit respecter la valeur mesurée yc pour la solution contrôle afin d\'être conforme ?',
+            options: ['yc < Linf', 'Linf < yc < Lsup', 'yc > Lsup', '|y₁ - y₂| ≤ yc'],
+            answer: 1,
+            hint: 'yc doit se situer à l\'intérieur de l\'intervalle d\'acceptabilité.',
+            explanation: 'La valeur yc est conforme si elle est comprise entre la limite inférieure Linf et la limite supérieure Lsup.\nOn écrit : Linf < yc < Lsup.'
+          },
+          {
+            q: 'On donne l\'intervalle d\'acceptabilité [Linf ; Lsup] = [9,5 ; 10,5] g/L. L\'élève mesure yc = 10,2 g/L. Quelle est la conclusion ?',
+            options: [
+              'Non conforme, les mesures de l\'échantillon sont rejetées',
+              'Conforme : les conditions du jour sont satisfaisantes, les valeurs de l\'échantillon sont acceptées',
+              'Il faut calculer la moyenne avec Linf',
+              'On doit tout recommencer immédiatement'
+            ],
+            answer: 1,
+            hint: 'Vérifie si 9,5 < 10,2 < 10,5.',
+            explanation: 'Comme 9,5 < 10,2 < 10,5 g/L, la valeur yc est conforme au critère choisi.\nLes conditions du jour permettent donc une mise en œuvre satisfaisante et les valeurs de l\'échantillon sont acceptées.'
+          },
+          {
+            q: 'L\'intervalle est [Linf ; Lsup] = [48,0 ; 52,0] mg/L et la mesure donne yc = 53,4 mg/L. Que doit-on en conclure ?',
+            options: [
+              'La valeur yc est conforme',
+              'Les conditions du jour sont satisfaisantes',
+              'yc est non conforme : les valeurs mesurées pour l\'échantillon ne sont pas acceptées',
+              'Il faut arrondir 53,4 à 52,0'
+            ],
+            answer: 2,
+            hint: '53,4 mg/L est au-dessus de la limite supérieure Lsup = 52,0 mg/L.',
+            explanation: '53,4 mg/L sort de l\'intervalle [48,0 ; 52,0] mg/L.\nLes valeurs mesurées pour l\'échantillon analysé ne peuvent donc pas être acceptées.'
+          },
+          {
+            q: 'Dans l\'organigramme de la partie 1, que doit-on faire immédiatement lorsque yc n\'est PAS dans [Linf ; Lsup] ?',
+            options: [
+              'Rendre le compte-rendu quand même',
+              'Rechercher et corriger la cause de l\'inexactitude, puis remesurer yc',
+              'Calculer l\'incertitude U',
+              'Modifier les limites Linf et Lsup'
+            ],
+            answer: 1,
+            hint: 'Suis la flèche « NON » qui remonte en haut de l\'organigramme.',
+            explanation: 'En cas de non-conformité de yc, on recherche et corrige la cause de l\'inexactitude.\nEnsuite, on recommence la mesure de la solution contrôle (et de l\'échantillon).'
+          },
+          {
+            q: 'Un élève obtient Linf = 0,45 g/L, Lsup = 0,55 g/L et yc = 510 mg/L. La mesure est-elle conforme ?',
+            options: [
+              'Non, car 510 > 0,55',
+              'Oui, car 510 mg/L = 0,51 g/L, qui est bien dans [0,45 ; 0,55] g/L',
+              'Non, car yc doit être en mol/L',
+              'Impossible à déterminer'
+            ],
+            answer: 1,
+            hint: 'Convertis d\'abord yc en g/L (divise par 1000).',
+            explanation: 'Il faut toujours comparer des valeurs dans la même unité : 510 mg/L = 0,51 g/L.\nComme 0,45 < 0,51 < 0,55 g/L, yc est bien conforme.'
+          },
+          {
+            q: 'Quel est l\'enchaînement logique complet dans un compte-rendu de Terminale STL ?',
+            options: [
+              'Accepter l\'échantillon puis tester yc',
+              'Vérifier yc (exactitude) → Vérifier |y₁ - y₂| ≤ r (compatibilité) → Exprimer le résultat avec ± U',
+              'Calculer la moyenne puis jeter yc',
+              'Écrire U sans vérifier r'
+            ],
+            answer: 1,
+            hint: 'Suis l\'ordre des parties 1, 2 et 3 de l\'aide-mémoire ECE.',
+            explanation: 'On valide d\'abord l\'exactitude avec la solution contrôle (Partie 1), puis la compatibilité entre y₁ et y₂ avec r (Partie 2).\nEnfin, on exprime le résultat retenu avec son incertitude U (Partie 3).'
+          }
+        ]
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 3. ÉTAT DE L'APPLICATION
+     * =========================================================================
+     */
+    let currentGlobalLevel = 'Tous';
+    let currentSearchQuery = '';
+    let activeCategoryId = null;
+    let activeDrawerType = 'Tout';
+
+    // État élève & suivi Prof
+    let currentStudent = null; // { pseudo, classe, biots, completed: { [id]: { title, biots, date } } }
+    let allStudentsData = [];  // Tableau temps réel pour l'Espace Prof
+    let profClassFilter = 'Toutes';
+    let expandedStudentId = null;
+    let firestoreApi = null;   // Pont vers le module Firebase ES
+
+    /**
+     * Initialise la page au chargement
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTotalBadge();
+      renderCategoryGrid();
+      restoreLocalStudentSession();
+    });
+
+    /**
+     * Navigation clavier fluide (Échap ferme les modales)
+     */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('activityModal').classList.contains('hidden')) {
+          closeActivityModal();
+        } else if (!document.getElementById('addModal').classList.contains('hidden')) {
+          closeAddModal();
+        } else if (!document.getElementById('profDashboardModal').classList.contains('hidden')) {
+          closeProfDashboard();
+        } else if (!document.getElementById('profAuthModal').classList.contains('hidden')) {
+          closeProfAuthModal();
+        } else if (!document.getElementById('historyModal').classList.contains('hidden')) {
+          closeHistoryModal();
+        } else if (!document.getElementById('loginModal').classList.contains('hidden')) {
+          closeLoginModal();
+        } else if (!document.getElementById('categoryDrawer').classList.contains('hidden')) {
+          closeCategoryDrawer();
+        }
+      }
+    });
+
+    /**
+     * Met à jour le compteur global de fiches
+     */
+    function updateTotalBadge() {
+      const badge = document.getElementById('totalCountBadge');
+      const count = RESSOURCES.length;
+      badge.textContent = `${count} fiche${count > 1 ? 's' : ''} classée${count > 1 ? 's' : ''}`;
+    }
+
+    /**
+     * Retourne les ressources filtrées par niveau global
+     */
+    function getFilteredByGlobalLevel(items) {
+      if (currentGlobalLevel === 'Tous') return items;
+      return items.filter(r => r.level === currentGlobalLevel);
+    }
+
+    /**
+     * Change le filtre global de niveau dans l'en-tête
+     */
+    function setGlobalLevel(level) {
+      currentGlobalLevel = level;
+      document.querySelectorAll('.level-pill').forEach(btn => {
+        const isActive = btn.dataset.levelFilter === level;
+        btn.className = isActive
+          ? 'level-pill px-2.5 sm:px-3 py-1 rounded-md text-xs font-mono font-semibold transition whitespace-nowrap bg-amberlab text-slateboard-deep'
+          : 'level-pill px-2.5 sm:px-3 py-1 rounded-md text-xs font-mono font-semibold transition whitespace-nowrap text-parchment/80 hover:text-parchment';
+      });
+      renderCategoryGrid();
+      if (currentSearchQuery.trim().length > 0) renderSearchResults();
+    }
+
+    /**
+     * Réinitialise tous les filtres
+     */
+    function resetAllFilters() {
+      setGlobalLevel('Tous');
+      clearSearch();
+    }
+
+    /**
+     * Gère la recherche instantanée
+     */
+    function handleSearch(val) {
+      currentSearchQuery = val;
+      const section = document.getElementById('searchResultsSection');
+      if (val.trim().length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      renderSearchResults();
+    }
+
+    function clearSearch() {
+      document.getElementById('globalSearch').value = '';
+      currentSearchQuery = '';
+      document.getElementById('searchResultsSection').classList.add('hidden');
+    }
+
+    function renderSearchResults() {
+      const q = currentSearchQuery.toLowerCase().trim();
+      const filtered = getFilteredByGlobalLevel(RESSOURCES).filter(r =>
+        r.title.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        r.type.toLowerCase().includes(q) ||
+        r.level.toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q)
+      );
+      document.getElementById('searchCount').textContent = filtered.length;
+      const grid = document.getElementById('searchResultsGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="col-span-full font-mono text-xs text-parchment/60 py-4">Aucune ressource trouvée pour « ${escapeHtml(currentSearchQuery)} ».</p>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(buildBristolCardHTML).join('');
+    }
+
+    /**
+     * Affiche la grille des tiroirs d'apothicaire (smartphone & accès rapide)
+     */
+    function renderCategoryGrid() {
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const count = getFilteredByGlobalLevel(RESSOURCES).filter(r => r.category === cat.id).length;
+        return `
+          <button
+            onclick="openCategoryDrawer('${cat.id}')"
+            class="group text-left rounded-xl bg-slateboard-light/90 hover:bg-slateboard-light border-2 ${cat.accent}/70 hover:border-amberlab p-4 shadow-retro-sm hover:-translate-y-0.5 transition flex flex-col justify-between gap-3"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-lg bg-slateboard-deep border border-copper/60 flex items-center justify-center text-2xl group-hover:scale-105 transition">
+                ${cat.icon}
+              </div>
+              <span class="px-2 py-0.5 rounded bg-slateboard-deep border border-copper/40 font-mono text-[10px] text-amberlab tracking-wider">
+                ${cat.code}
+              </span>
+            </div>
+            <div>
+              <h4 class="font-mono font-bold text-base text-parchment group-hover:text-amberlab transition">
+                ${cat.name}
+              </h4>
+              <p class="text-xs text-parchment/70 mt-1 line-clamp-2">
+                ${cat.description}
+              </p>
+            </div>
+            <div class="pt-2 border-t border-copper/25 flex items-center justify-between font-mono text-[11px]">
+              <span class="text-pyrex-light">${count} ressource${count > 1 ? 's' : ''}</span>
+              <span class="text-parchment/80 group-hover:text-amberlab">Ouvrir le tiroir →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Ouvre le tiroir modal pour une catégorie donnée (ou 'all' pour tout le catalogue)
+     */
+    function openCategoryDrawer(categoryId) {
+      activeCategoryId = categoryId;
+      activeDrawerType = 'Tout';
+
+      const levelSelect = document.getElementById('drawerLevelSelect');
+      levelSelect.value = currentGlobalLevel;
+
+      const drawerTitle = document.getElementById('drawerTitle');
+      const drawerCode = document.getElementById('drawerCode');
+      const drawerDesc = document.getElementById('drawerDesc');
+      const drawerIcon = document.getElementById('drawerIcon');
+
+      if (categoryId === 'all') {
+        drawerCode.textContent = 'ARCHIVE COMPLÈTE';
+        drawerTitle.textContent = 'Tout le catalogue';
+        drawerDesc.textContent = 'Ensemble des ressources classées de L\'Atelier STL.';
+        drawerIcon.textContent = '🗂️';
+      } else {
+        const cat = CATEGORIES.find(c => c.id === categoryId);
+        drawerCode.textContent = cat.code;
+        drawerTitle.textContent = cat.name;
+        drawerDesc.textContent = cat.description;
+        drawerIcon.textContent = cat.icon;
+      }
+
+      renderDrawerTypeFilters();
+      renderDrawerCards();
+
+      const modal = document.getElementById('categoryDrawer');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCategoryDrawer() {
+      const modal = document.getElementById('categoryDrawer');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    /**
+     * Boutons de filtre par type dans le tiroir (affichés uniquement dans "Tout le catalogue")
+     */
+    function renderDrawerTypeFilters() {
+      const container = document.getElementById('drawerTypeFilters');
+      if (activeCategoryId !== 'all') {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = RESOURCE_TYPES.map(type => {
+        const active = type === activeDrawerType;
+        return `
+          <button
+            onclick="setDrawerType('${type}')"
+            class="px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold border transition ${
+              active
+                ? 'bg-amberlab text-slateboard-deep border-amberlab'
+                : 'bg-slateboard-deep text-parchment/80 border-copper/40 hover:border-amberlab'
+            }"
+          >
+            ${type}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setDrawerType(type) {
+      activeDrawerType = type;
+      renderDrawerTypeFilters();
+      renderDrawerCards();
+    }
+
+    function resetDrawerFilters() {
+      activeDrawerType = 'Tout';
+      document.getElementById('drawerLevelSelect').value = 'Tous';
+      renderDrawerTypeFilters();
+      renderDrawerCards();
+    }
+
+    /**
+     * Affiche les fiches bristol filtrées dans le tiroir
+     */
+    function renderDrawerCards() {
+      const levelFilter = document.getElementById('drawerLevelSelect').value;
+      let items = RESSOURCES;
+      if (activeCategoryId !== 'all') {
+        items = items.filter(r => r.category === activeCategoryId);
+      }
+      if (activeDrawerType !== 'Tout') {
+        items = items.filter(r => r.type === activeDrawerType);
+      }
+      if (levelFilter !== 'Tous') {
+        items = items.filter(r => r.level === levelFilter);
+      }
+
+      const grid = document.getElementById('drawerCardsGrid');
+      const empty = document.getElementById('drawerEmptyState');
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        grid.innerHTML = items.map(buildBristolCardHTML).join('');
+      }
+    }
+
+    /**
+     * Génère le HTML d'une carte stylisée façon « Fiche bristol classée »
+     */
+    function buildBristolCardHTML(item) {
+      const levelColor =
+        item.level === '1re STL' ? 'bg-pyrex/90 text-slateboard-deep' :
+        item.level === 'Tle STL' ? 'bg-burgundy text-parchment' :
+        'bg-copper text-slateboard-deep';
+
+      const isDone = currentStudent && currentStudent.completed && Boolean(currentStudent.completed[item.id]);
+      const biotsVal = item.biots || 10;
+
+      return `
+        <article class="paper-card rounded-xl border-2 ${isDone ? 'border-emerald-700' : 'border-copper'} p-4 shadow-retro-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-copper/40">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[10px] font-bold text-copper-dark tracking-wider">${escapeHtml(item.id)}</span>
+                ${isDone ? `<span class="px-1.5 py-0.5 rounded bg-emerald-700 text-parchment font-mono text-[10px] font-bold">✓ Fait</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-amberlab/90 text-slateboard-deep font-mono text-[10px] font-bold" title="Récompense">🪙 +${biotsVal} biots</span>
+                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${levelColor}">${escapeHtml(item.level)}</span>
+                <span class="px-2 py-0.5 rounded bg-slateboard text-parchment font-mono text-[10px]">${escapeHtml(item.type)}</span>
+              </div>
+            </div>
+            <h4 class="font-mono font-bold text-sm sm:text-base text-slateboard-deep leading-snug">
+              ${escapeHtml(item.title)}
+            </h4>
+            <p class="text-xs text-slateboard/85 mt-1.5 leading-relaxed">
+              ${escapeHtml(item.description)}
+            </p>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-copper/30">
+            <span class="font-mono text-[11px] text-slateboard/70">⏱ ${escapeHtml(item.duration)}</span>
+            <button
+              onclick="openActivityModal('${item.id}')"
+              class="px-3 py-1.5 rounded-lg bg-slateboard text-amberlab font-mono font-semibold text-xs hover:bg-amberlab hover:text-slateboard-deep transition"
+            >
+              ${isDone ? 'Revoir l\'activité →' : 'Lancer l\'activité →'}
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 4. APERÇU INTERACTIF D'UNE ACTIVITÉ (QUIZ / ÉNIGME / FICHE + VALIDATION BIOTS)
+     * =========================================================================
+     */
+    function openActivityModal(id) {
+      const item = RESSOURCES.find(r => r.id === id);
+      if (!item) return;
+
+      document.getElementById('actArchiveCode').textContent = `ARCHIVE • ${item.id} • +${item.biots || 10} biots`;
+      document.getElementById('actTypeBadge').textContent = item.type;
+      document.getElementById('actLevelBadge').textContent = item.level;
+      document.getElementById('actDurationBadge').textContent = `⏱ ${item.duration}`;
+      document.getElementById('actTitle').textContent = item.title;
+      document.getElementById('actDesc').textContent = item.description;
+
+      const area = document.getElementById('actInteractiveArea');
+      let interactiveHtml = '';
+
+      if (item.demoType === 'multi-quiz' && item.questions) {
+        window._mqState = { id: item.id, idx: 0, score: 0, answered: false };
+        interactiveHtml = `<div id="multiQuizContainer"></div>`;
+      } else if (item.demoType === 'microscope-game') {
+        window._microState = { step: 0, score: 0, macro: 20, micro: 15, targetMacro: 68, targetMicro: 54 };
+        interactiveHtml = `<div id="microGameContainer"></div>`;
+      } else if (item.demoType === 'milieux-game') {
+        window._milieuxState = { step: 0, score: 0 };
+        interactiveHtml = `<div id="milieuxGameContainer"></div>`;
+      } else if (item.demoType === 'quiz' && item.quizOptions) {
+        interactiveHtml = `
+          <div class="font-mono text-[11px] uppercase tracking-wider text-copper-dark mb-1">Mini-test interactif</div>
+          <p class="font-semibold text-sm mb-3">${escapeHtml(item.quizQuestion)}</p>
+          <div class="space-y-2">
+            ${item.quizOptions.map((opt, idx) => `
+              <button
+                onclick="checkQuizAnswer(this, ${idx === item.quizAnswer})"
+                class="w-full text-left px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm transition font-medium"
+              >
+                ${escapeHtml(opt)}
+              </button>
+            `).join('')}
+          </div>
+          <div id="quizFeedback" class="mt-3 text-xs font-mono font-bold hidden"></div>
+        `;
+      } else if (item.demoType === 'code') {
+        interactiveHtml = `
+          <div class="font-mono text-[11px] uppercase tracking-wider text-copper-dark mb-1">Cadenas numérique de démo</div>
+          <p class="text-xs sm:text-sm mb-3">${escapeHtml(item.codeHint)}</p>
+          <div class="flex gap-2">
+            <input id="codeInput" type="text" placeholder="Code..." class="px-3 py-1.5 rounded-lg border-2 border-copper bg-white font-mono text-sm w-32 focus:outline-none"/>
+            <button onclick="checkCodeAnswer('${escapeHtml(item.codeAnswer)}')" class="px-4 py-1.5 rounded-lg bg-slateboard text-amberlab font-mono text-xs font-bold hover:bg-amberlab hover:text-slateboard-deep transition">Déverrouiller</button>
+          </div>
+          <div id="codeFeedback" class="mt-2 text-xs font-mono font-bold hidden"></div>
+        `;
+      } else {
+        interactiveHtml = `
+          <div class="font-mono text-[11px] uppercase tracking-wider text-copper-dark mb-1">Extrait de la fiche</div>
+          <p class="text-sm leading-relaxed">${escapeHtml(item.demoContent || 'Ressource prête à être reliée à votre lien externe (Genially, YouTube, PeerTube, Godot Web, Twine, PDF...).')}</p>
+        `;
+      }
+
+      // Bloc de validation et gain de biots
+      const isDone = currentStudent && currentStudent.completed && Boolean(currentStudent.completed[item.id]);
+      const biotsVal = item.biots || 10;
+      let validationHtml = '';
+
+      if (isDone) {
+        const doneDate = currentStudent.completed[item.id].date || '';
+        validationHtml = `
+          <div class="mt-4 pt-3 border-t-2 border-dashed border-emerald-600/40 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-emerald-800">✓ Activité validée (+${biotsVal} biots)${doneDate ? ` • ${escapeHtml(doneDate)}` : ''}</span>
+            <button onclick="openHistoryModal()" class="text-xs font-mono underline text-copper-dark hover:text-slateboard-deep">Voir mon carnet</button>
+          </div>
+        `;
+      } else if (item.codeSecret) {
+        validationHtml = `
+          <div class="mt-4 pt-3 border-t-2 border-dashed border-copper/50 space-y-2">
+            <div class="font-mono text-[11px] text-copper-dark font-bold">🔐 Code secret requis pour valider (+${biotsVal} biots)</div>
+            <div class="flex flex-wrap gap-2">
+              <input id="secretCodeValidation" type="text" placeholder="Ex : ${escapeHtml(item.codeSecret)}" class="px-3 py-1.5 rounded-lg border-2 border-copper bg-white font-mono text-xs uppercase w-44 focus:outline-none focus:border-amberlab"/>
+              <button onclick="validateActivity('${item.id}')" class="px-4 py-1.5 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs border border-slateboard-deep hover:bg-emerald-600 hover:text-white transition">
+                Valider l'activité (+${biotsVal} biots)
+              </button>
+            </div>
+            <div id="validationFeedback" class="hidden text-xs font-mono font-bold text-rose-700"></div>
+          </div>
+        `;
+      } else {
+        validationHtml = `
+          <div class="mt-4 pt-3 border-t-2 border-dashed border-copper/50 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-[11px] text-slateboard/70">Récompense : <strong>+${biotsVal} biots</strong></span>
+            <button onclick="validateActivity('${item.id}')" class="px-4 py-2 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs border border-slateboard-deep hover:bg-emerald-600 hover:text-white transition shadow-retro-sm">
+              Valider l'activité (+${biotsVal} biots)
+            </button>
+          </div>
+        `;
+      }
+
+      area.innerHTML = interactiveHtml + validationHtml;
+
+      const modal = document.getElementById('activityModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (item.demoType === 'multi-quiz' && item.questions) {
+        renderMultiQuizQuestion();
+      } else if (item.demoType === 'microscope-game') {
+        renderMicroGame();
+      } else if (item.demoType === 'milieux-game') {
+        renderMilieuxGame();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4ter. MINI-JEU INTERACTIF : DÉFI LABO (MILIEUX & O-I-C)
+     * =========================================================================
+     */
+    function renderMilieuxGame() {
+      const container = document.getElementById('milieuxGameContainer');
+      const st = window._milieuxState;
+      if (!container || !st) return;
+
+      if (st.step === 0) {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark">
+              <span>MANCHE 1 / 3 • CHOIX DU MILIEU</span>
+              <span>Score : ${st.score}/3</span>
+            </div>
+            <p class="font-semibold text-sm">
+              Une gélose est <strong>rouge au départ (pH 7,4)</strong> et devient <strong>jaune</strong> autour de colonies de <em>Staphylococcus</em> après 24h à 37°C. De quel milieu s'agit-il ?
+            </p>
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="answerMilieuxGame(this, 'drigalski', 'chapman')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">Gélose de Drigalski (bleu-vert → jaune)</button>
+              <button onclick="answerMilieuxGame(this, 'chapman', 'chapman')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">Gélose de Chapman (rouge → jaune)</button>
+              <button onclick="answerMilieuxGame(this, 'sabouraud', 'chapman')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">Gélose Sabouraud (pH 5,7)</button>
+            </div>
+            <div id="milieuxFb" class="hidden text-xs font-mono font-bold"></div>
+          </div>
+        `;
+      } else if (st.step === 1) {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark">
+              <span>MANCHE 2 / 3 • RÔLE D'UN COMPOSANT</span>
+              <span>Score : ${st.score}/3</span>
+            </div>
+            <p class="font-semibold text-sm">
+              Dans la gélose de Drigalski, quel composant est ajouté spécifiquement comme <strong>source de minéraux (soufre)</strong> ?
+            </p>
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="answerMilieuxGame(this, 'agar', 'thio')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">L'agar</button>
+              <button onclick="answerMilieuxGame(this, 'thio', 'thio')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">Le thiosulfate de sodium</button>
+              <button onclick="answerMilieuxGame(this, 'bbt', 'thio')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">Le bleu de bromothymol</button>
+            </div>
+            <div id="milieuxFb" class="hidden text-xs font-mono font-bold"></div>
+          </div>
+        `;
+      } else if (st.step === 2) {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark">
+              <span>MANCHE 3 / 3 • ORDRE O-I-C</span>
+              <span>Score : ${st.score}/3</span>
+            </div>
+            <p class="font-semibold text-sm">
+              Clique sur la phrase qui correspond à l'étape <strong>O (Observation)</strong> sur une gélose de Drigalski :
+            </p>
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="answerMilieuxGame(this, 'c', 'o')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">« La souche est lactose +. »</button>
+              <button onclick="answerMilieuxGame(this, 'o', 'o')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">« Le milieu est devenu jaune. »</button>
+              <button onclick="answerMilieuxGame(this, 'i', 'o')" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium text-left">« La souche a utilisé le lactose, produisant de l'acide. »</button>
+            </div>
+            <div id="milieuxFb" class="hidden text-xs font-mono font-bold"></div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="text-3xl">${st.score === 3 ? '🏆' : '🧫'}</div>
+            <div class="font-mono font-bold text-lg text-slateboard-deep">Défi terminé : ${st.score} / 3</div>
+            <p class="text-xs text-slateboard/80">
+              ${st.score === 3 ? 'Excellent ! Tu maîtrises tes 3 fiches milieux et la démarche O-I-C.' : 'Bien joué ! Tu peux recommencer pour faire un sans-faute.'}
+            </p>
+            <button onclick="window._milieuxState={step:0,score:0};renderMilieuxGame();" class="px-3 py-1.5 rounded-lg border-2 border-copper text-slateboard font-mono text-xs font-bold hover:bg-parchment-dark transition">
+              ↻ Rejouer le défi
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function answerMilieuxGame(btn, chosen, expected) {
+      const st = window._milieuxState;
+      const fb = document.getElementById('milieuxFb');
+      if (fb) fb.classList.remove('hidden');
+      if (chosen === expected) {
+        st.score++;
+        btn.classList.add('bg-emerald-100', 'border-emerald-600', 'text-emerald-900');
+        if (fb) {
+          fb.textContent = '✓ Bonne réponse !';
+          fb.className = 'text-xs font-mono font-bold text-emerald-700';
+        }
+      } else {
+        btn.classList.add('bg-rose-100', 'border-rose-600', 'text-rose-900');
+        if (fb) {
+          fb.textContent = '✗ Pas tout à fait, relis bien la fiche milieu !';
+          fb.className = 'text-xs font-mono font-bold text-rose-700';
+        }
+      }
+      setTimeout(() => { st.step++; renderMilieuxGame(); }, 950);
+    }
+
+    /**
+     * =========================================================================
+     * 4bis. MINI-JEU INTERACTIF : DÉFI MICROSCOPE OPTIQUE
+     * =========================================================================
+     */
+    function renderMicroGame() {
+      const container = document.getElementById('microGameContainer');
+      const st = window._microState;
+      if (!container || !st) return;
+
+      if (st.step === 0) {
+        const blurVal = Math.max(
+          0,
+          Math.abs(st.macro - st.targetMacro) * 0.16 + Math.abs(st.micro - st.targetMicro) * 0.08
+        ).toFixed(1);
+        const isSharp = parseFloat(blurVal) <= 1.2;
+
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark">
+              <span>MANCHE 1 / 3 • MISE AU POINT</span>
+              <span>Score : ${st.score}/3</span>
+            </div>
+            <p class="text-xs text-slateboard/85">
+              Règle la <strong>vis macrométrique</strong> puis la <strong>vis micrométrique</strong> pour rendre les bacilles parfaitement nets dans l'oculaire !
+            </p>
+            <div class="relative mx-auto w-44 h-44 rounded-full bg-slateboard-deep border-4 border-copper shadow-inner flex items-center justify-center overflow-hidden">
+              <div id="microView" style="filter: blur(${blurVal}px); transition: filter 0.08s linear;" class="flex items-center justify-center gap-2">
+                <svg width="120" height="120" viewBox="0 0 120 120">
+                  <rect x="24" y="42" width="38" height="11" rx="5.5" transform="rotate(-18 43 47)" fill="#7F2E34" stroke="#E6DEC8" stroke-width="1"/>
+                  <rect x="52" y="64" width="42" height="11" rx="5.5" transform="rotate(24 73 69)" fill="#7F2E34" stroke="#E6DEC8" stroke-width="1"/>
+                  <rect x="34" y="76" width="30" height="10" rx="5" transform="rotate(-8 49 81)" fill="#4FA3A5" stroke="#E6DEC8" stroke-width="1"/>
+                  <circle cx="82" cy="38" r="5" fill="#E59E3F"/>
+                  <circle cx="92" cy="42" r="5" fill="#E59E3F"/>
+                </svg>
+              </div>
+              <div class="absolute bottom-2 px-2 py-0.5 rounded bg-black/60 font-mono text-[10px] ${isSharp ? 'text-emerald-400' : 'text-amberlab'}" id="microStatus">
+                ${isSharp ? '✓ IMAGE NETTE !' : 'Flou : ' + blurVal + ' px'}
+              </div>
+            </div>
+            <div class="space-y-2 pt-1">
+              <div>
+                <div class="flex justify-between font-mono text-[11px] mb-1">
+                  <label for="macroRange">Vis macrométrique</label>
+                  <span id="macroVal">${st.macro}%</span>
+                </div>
+                <input id="macroRange" type="range" min="0" max="100" value="${st.macro}" oninput="updateMicroFocus('macro', this.value)" class="w-full accent-amber-500 cursor-pointer"/>
+              </div>
+              <div>
+                <div class="flex justify-between font-mono text-[11px] mb-1">
+                  <label for="microRange">Vis micrométrique</label>
+                  <span id="microVal">${st.micro}%</span>
+                </div>
+                <input id="microRange" type="range" min="0" max="100" value="${st.micro}" oninput="updateMicroFocus('micro', this.value)" class="w-full accent-teal-600 cursor-pointer"/>
+              </div>
+            </div>
+            <div class="flex justify-end pt-1">
+              <button onclick="checkMicroStep0()" class="px-4 py-1.5 rounded-lg bg-slateboard text-amberlab font-mono text-xs font-bold hover:bg-amberlab hover:text-slateboard-deep transition">
+                Valider la mise au point →
+              </button>
+            </div>
+            <div id="microFb" class="hidden text-xs font-mono font-bold"></div>
+          </div>
+        `;
+      } else if (st.step === 1) {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark">
+              <span>MANCHE 2 / 3 • GROSSISSEMENT</span>
+              <span>Score : ${st.score}/3</span>
+            </div>
+            <p class="font-semibold text-sm">
+              Tu utilises un oculaire <strong>×10</strong> et tu passes sur l'objectif à immersion <strong>×100</strong>. Quel est le grossissement total ?
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="answerMicroQuiz(this, 110, 1000)" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab font-mono text-sm font-bold">×110</button>
+              <button onclick="answerMicroQuiz(this, 1000, 1000)" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab font-mono text-sm font-bold">×1000</button>
+              <button onclick="answerMicroQuiz(this, 500, 1000)" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab font-mono text-sm font-bold">×500</button>
+              <button onclick="answerMicroQuiz(this, 100, 1000)" class="px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab font-mono text-sm font-bold">×100</button>
+            </div>
+            <div id="microFb" class="hidden text-xs font-mono font-bold"></div>
+          </div>
+        `;
+      } else if (st.step === 2) {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark">
+              <span>MANCHE 3 / 3 • LÉGENDE</span>
+              <span>Score : ${st.score}/3</span>
+            </div>
+            <p class="font-semibold text-sm">
+              Quelle partie du microscope permet de faire tourner les objectifs pour changer de grossissement ?
+            </p>
+            <div class="space-y-2">
+              <button onclick="answerMicroQuiz(this, 'diaph', 'revolver')" class="w-full text-left px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium">Le diaphragme</button>
+              <button onclick="answerMicroQuiz(this, 'revolver', 'revolver')" class="w-full text-left px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium">Le revolver (tourelle porte-objectifs)</button>
+              <button onclick="answerMicroQuiz(this, 'platine', 'revolver')" class="w-full text-left px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm font-medium">La platine</button>
+            </div>
+            <div id="microFb" class="hidden text-xs font-mono font-bold"></div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="text-3xl">${st.score === 3 ? '🏆' : '🔬'}</div>
+            <div class="font-mono font-bold text-lg text-slateboard-deep">Défi terminé : ${st.score} / 3</div>
+            <p class="text-xs text-slateboard/80">
+              ${st.score === 3 ? 'Bravo ! Tu maîtrises la mise au point et le vocabulaire du microscope optique.' : 'Bien joué ! Tu peux recommencer pour faire un sans-faute.'}
+            </p>
+            <button onclick="window._microState={step:0,score:0,macro:20,micro:15,targetMacro:68,targetMicro:54};renderMicroGame();" class="px-3 py-1.5 rounded-lg border-2 border-copper text-slateboard font-mono text-xs font-bold hover:bg-parchment-dark transition">
+              ↻ Rejouer le défi
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function updateMicroFocus(type, val) {
+      const st = window._microState;
+      st[type] = parseInt(val, 10);
+      const blurVal = Math.max(
+        0,
+        Math.abs(st.macro - st.targetMacro) * 0.16 + Math.abs(st.micro - st.targetMicro) * 0.08
+      ).toFixed(1);
+      const isSharp = parseFloat(blurVal) <= 1.2;
+
+      const view = document.getElementById('microView');
+      const status = document.getElementById('microStatus');
+      const valEl = document.getElementById(type === 'macro' ? 'macroVal' : 'microVal');
+      if (view) view.style.filter = `blur(${blurVal}px)`;
+      if (valEl) valEl.textContent = `${st[type]}%`;
+      if (status) {
+        status.textContent = isSharp ? '✓ IMAGE NETTE !' : `Flou : ${blurVal} px`;
+        status.className = `absolute bottom-2 px-2 py-0.5 rounded bg-black/60 font-mono text-[10px] ${isSharp ? 'text-emerald-400' : 'text-amberlab'}`;
+      }
+    }
+
+    function checkMicroStep0() {
+      const st = window._microState;
+      const blurVal = Math.abs(st.macro - st.targetMacro) * 0.16 + Math.abs(st.micro - st.targetMicro) * 0.08;
+      const fb = document.getElementById('microFb');
+      if (fb) fb.classList.remove('hidden');
+      if (blurVal <= 1.5) {
+        st.score++;
+        if (fb) {
+          fb.textContent = '✓ Parfait, mise au point réussie !';
+          fb.className = 'text-xs font-mono font-bold text-emerald-700';
+        }
+        setTimeout(() => { st.step = 1; renderMicroGame(); }, 800);
+      } else {
+        if (fb) {
+          fb.textContent = 'Encore un peu flou ! Ajuste les deux vis pour descendre sous 1.2 px.';
+          fb.className = 'text-xs font-mono font-bold text-rose-700';
+        }
+      }
+    }
+
+    function answerMicroQuiz(btn, chosen, expected) {
+      const st = window._microState;
+      const fb = document.getElementById('microFb');
+      if (fb) fb.classList.remove('hidden');
+      if (chosen === expected) {
+        st.score++;
+        btn.classList.add('bg-emerald-100', 'border-emerald-600', 'text-emerald-900');
+        if (fb) {
+          fb.textContent = '✓ Exact !';
+          fb.className = 'text-xs font-mono font-bold text-emerald-700';
+        }
+      } else {
+        btn.classList.add('bg-rose-100', 'border-rose-600', 'text-rose-900');
+        if (fb) {
+          fb.textContent = '✗ Pas tout à fait ! (Astuce : G = oculaire × objectif / tourelle = revolver).';
+          fb.className = 'text-xs font-mono font-bold text-rose-700';
+        }
+      }
+      setTimeout(() => { st.step++; renderMicroGame(); }, 950);
+    }
+
+    function renderMultiQuizQuestion() {
+      const container = document.getElementById('multiQuizContainer');
+      const st = window._mqState;
+      const item = RESSOURCES.find(r => r.id === st.id);
+      if (!container || !item) return;
+
+      const total = item.questions.length;
+      if (st.idx >= total) {
+        container.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="text-3xl">${st.score >= 7 ? '🏆' : '🧪'}</div>
+            <div class="font-mono font-bold text-lg text-slateboard-deep">Score : ${st.score} / ${total}</div>
+            <p class="text-xs text-slateboard/80">
+              ${st.score >= 8 ? 'Bravo, les dilutions n\'ont plus de secret pour toi !' : 'Bon entraînement ! Tu peux recommencer pour viser le sans-faute.'}
+            </p>
+            <button onclick="window._mqState.idx=0;window._mqState.score=0;window._mqState.answered=false;renderMultiQuizQuestion();" class="px-3 py-1.5 rounded-lg border-2 border-copper text-slateboard font-mono text-xs font-bold hover:bg-parchment-dark transition">
+              ↻ Recommencer le quiz
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const qObj = item.questions[st.idx];
+      container.innerHTML = `
+        <div class="flex items-center justify-between font-mono text-[11px] text-copper-dark mb-2">
+          <span>Question ${st.idx + 1} / ${total}</span>
+          <span>Score : ${st.score}</span>
+        </div>
+        <div class="w-full h-1.5 bg-parchment-dark rounded-full overflow-hidden mb-3">
+          <div class="h-full bg-amberlab transition-all" style="width:${((st.idx) / total) * 100}%"></div>
+        </div>
+        <p class="font-semibold text-sm mb-3">${escapeHtml(qObj.q)}</p>
+        <div class="space-y-2" id="mqOptions">
+          ${qObj.options.map((opt, idx) => `
+            <button
+              onclick="answerMultiQuiz(this, ${idx}, ${qObj.answer})"
+              class="w-full text-left px-3 py-2 rounded-lg border-2 border-copper/40 bg-parchment hover:border-amberlab text-sm transition font-medium"
+            >
+              ${escapeHtml(opt)}
+            </button>
+          `).join('')}
+        </div>
+        <div id="mqFeedback" class="mt-3 flex items-center justify-between hidden">
+          <span id="mqFeedbackText" class="text-xs font-mono font-bold"></span>
+          <button onclick="nextMultiQuiz()" class="px-3 py-1.5 rounded-lg bg-slateboard text-amberlab font-mono text-xs font-bold hover:bg-amberlab hover:text-slateboard-deep transition">
+            ${st.idx + 1 < total ? 'Suivante →' : 'Voir le score'}
+          </button>
+        </div>
+      `;
+    }
+
+    function answerMultiQuiz(btn, chosen, correct) {
+      if (window._mqState.answered) return;
+      window._mqState.answered = true;
+      const buttons = document.querySelectorAll('#mqOptions button');
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === correct) b.classList.add('bg-emerald-100', 'border-emerald-600', 'text-emerald-900');
+      });
+      const fb = document.getElementById('mqFeedback');
+      const txt = document.getElementById('mqFeedbackText');
+      fb.classList.remove('hidden');
+      if (chosen === correct) {
+        window._mqState.score++;
+        txt.textContent = '✓ Bonne réponse !';
+        txt.className = 'text-xs font-mono font-bold text-emerald-700';
+      } else {
+        btn.classList.add('bg-rose-100', 'border-rose-600', 'text-rose-900');
+        txt.textContent = '✗ Pas tout à fait !';
+        txt.className = 'text-xs font-mono font-bold text-rose-700';
+      }
+    }
+
+    function nextMultiQuiz() {
+      window._mqState.idx++;
+      window._mqState.answered = false;
+      renderMultiQuizQuestion();
+    }
+
+    function checkQuizAnswer(btn, isCorrect) {
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        btn.classList.add('bg-emerald-100', 'border-emerald-600', 'text-emerald-900');
+        fb.textContent = '✓ Bonne réponse !';
+        fb.className = 'mt-3 text-xs font-mono font-bold text-emerald-700';
+      } else {
+        btn.classList.add('bg-rose-100', 'border-rose-600', 'text-rose-900');
+        fb.textContent = '✗ Pas tout à fait — réessaie une autre option.';
+        fb.className = 'mt-3 text-xs font-mono font-bold text-rose-700';
+      }
+    }
+
+    function checkCodeAnswer(expected) {
+      const val = document.getElementById('codeInput').value.trim();
+      const fb = document.getElementById('codeFeedback');
+      fb.classList.remove('hidden');
+      if (val === expected) {
+        fb.textContent = '🔓 Bravo, le fermenteur est relancé !';
+        fb.className = 'mt-2 text-xs font-mono font-bold text-emerald-700';
+      } else {
+        fb.textContent = '🔒 Code incorrect, relis bien l\'indice.';
+        fb.className = 'mt-2 text-xs font-mono font-bold text-rose-700';
+      }
+    }
+
+    function closeActivityModal() {
+      const modal = document.getElementById('activityModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * =========================================================================
+     * 5. FORMULAIRE DE DÉMO POUR AJOUTER UNE RESSOURCE EN MÉMOIRE
+     * =========================================================================
+     */
+    function openAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitDemoResource(e) {
+      e.preventDefault();
+      const newRes = {
+        id: `STL-${300 + RESSOURCES.length}`,
+        title: document.getElementById('newTitle').value.trim(),
+        category: document.getElementById('newCategory').value,
+        type: document.getElementById('newType').value,
+        level: document.getElementById('newLevel').value,
+        duration: document.getElementById('newDuration').value.trim() || '15 min',
+        biots: 20,
+        description: document.getElementById('newDesc').value.trim(),
+        demoType: 'info',
+        demoContent: 'Cette fiche a été ajoutée en démonstration dans le tableau RESSOURCES en mémoire.'
+      };
+      RESSOURCES.unshift(newRes);
+      updateTotalBadge();
+      renderCategoryGrid();
+      closeAddModal();
+      e.target.reset();
+      showToast(`Fiche « ${newRes.title} » ajoutée !`);
+      openCategoryDrawer(newRes.category);
+    }
+
+    /**
+     * =========================================================================
+     * 6. SYSTÈME ÉLÈVE, BIOTS, HISTORIQUE & ESPACE PROF
+     * =========================================================================
+     */
+    function sanitizePseudoId(pseudo) {
+      return pseudo.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    }
+
+    function formatDateFr(dateObj) {
+      return dateObj.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function restoreLocalStudentSession() {
+      try {
+        const saved = localStorage.getItem('atelier_stl_student');
+        if (saved) {
+          currentStudent = JSON.parse(saved);
+          updateStudentHeaderWidget();
+          if (firestoreApi) firestoreApi.syncStudentFromCloud(currentStudent.pseudo, currentStudent.classe);
+        } else {
+          // Affiche la modale d'accueil de façon conviviale
+          setTimeout(() => openLoginModal(), 350);
+        }
+      } catch (e) {
+        updateStudentHeaderWidget();
+      }
+    }
+
+    function saveLocalStudentSession() {
+      try {
+        if (currentStudent) {
+          localStorage.setItem('atelier_stl_student', JSON.stringify(currentStudent));
+        } else {
+          localStorage.removeItem('atelier_stl_student');
+        }
+      } catch (e) {}
+    }
+
+    function openLoginModal() {
+      const m = document.getElementById('loginModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (currentStudent) {
+        document.getElementById('loginPseudo').value = currentStudent.pseudo;
+        document.getElementById('loginClasse').value = currentStudent.classe;
+      }
+    }
+
+    function closeLoginModal() {
+      const m = document.getElementById('loginModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function submitStudentLogin(e) {
+      e.preventDefault();
+      const pseudo = document.getElementById('loginPseudo').value.trim();
+      const classe = document.getElementById('loginClasse').value;
+      if (!pseudo) return;
+
+      currentStudent = {
+        id: sanitizePseudoId(pseudo),
+        pseudo,
+        classe,
+        biots: 0,
+        completed: {},
+        lastActivity: 'Inscription',
+        lastDate: formatDateFr(new Date())
+      };
+
+      if (firestoreApi) {
+        const remote = await firestoreApi.loadOrCreateStudent(currentStudent);
+        if (remote) currentStudent = remote;
+      }
+
+      saveLocalStudentSession();
+      updateStudentHeaderWidget();
+      closeLoginModal();
+      showToast(`Bienvenue ${currentStudent.pseudo} !`);
+      if (!document.getElementById('categoryDrawer').classList.contains('hidden')) renderDrawerCards();
+      if (currentSearchQuery.trim().length > 0) renderSearchResults();
+    }
+
+    function logoutStudent() {
+      currentStudent = null;
+      saveLocalStudentSession();
+      updateStudentHeaderWidget();
+      showToast('Vous êtes déconnecté.');
+      if (!document.getElementById('categoryDrawer').classList.contains('hidden')) renderDrawerCards();
+      if (currentSearchQuery.trim().length > 0) renderSearchResults();
+    }
+
+    function updateStudentHeaderWidget() {
+      const el = document.getElementById('studentHeaderWidget');
+      if (!el) return;
+      if (!currentStudent) {
+        el.innerHTML = `
+          <button onclick="openLoginModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs border border-parchment/40 hover:bg-parchment transition shadow-retro-sm">
+            <span>👤 Se connecter</span>
+          </button>
+        `;
+        return;
+      }
+      el.innerHTML = `
+        <div class="flex items-center gap-1.5 bg-slateboard rounded-lg pl-2.5 pr-1 py-1 border border-amberlab/60">
+          <button onclick="openHistoryModal()" class="flex items-center gap-2 text-left group" title="Ouvrir mon carnet d'historique">
+            <span class="font-mono text-xs font-bold text-parchment group-hover:text-amberlab">${escapeHtml(currentStudent.pseudo)}</span>
+            <span class="hidden sm:inline px-1.5 py-0.5 rounded bg-slateboard-deep text-pyrex-light font-mono text-[10px]">${escapeHtml(currentStudent.classe)}</span>
+            <span class="px-2 py-0.5 rounded bg-amberlab text-slateboard-deep font-mono font-bold text-xs">🪙 ${currentStudent.biots || 0}</span>
+          </button>
+          <button onclick="logoutStudent()" title="Changer de pseudo" class="px-1.5 py-0.5 rounded text-parchment/60 hover:text-rose-400 font-mono text-xs">✕</button>
+        </div>
+      `;
+    }
+
+    async function validateActivity(id) {
+      if (!currentStudent) {
+        showToast('Connectez-vous avec un pseudo pour gagner des biots !');
+        openLoginModal();
+        return;
+      }
+      const item = RESSOURCES.find(r => r.id === id);
+      if (!item) return;
+
+      if (currentStudent.completed && currentStudent.completed[item.id]) {
+        showToast('Activité déjà validée !');
+        return;
+      }
+
+      if (item.codeSecret) {
+        const inputEl = document.getElementById('secretCodeValidation');
+        const fb = document.getElementById('validationFeedback');
+        const entered = (inputEl ? inputEl.value : '').trim().toUpperCase();
+        if (entered !== item.codeSecret.toUpperCase()) {
+          if (fb) {
+            fb.textContent = '🔒 Code secret incorrect. Vérifiez votre indice !';
+            fb.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
+      const gain = item.biots || 10;
+      const nowStr = formatDateFr(new Date());
+      if (!currentStudent.completed) currentStudent.completed = {};
+      currentStudent.completed[item.id] = {
+        title: item.title,
+        biots: gain,
+        date: nowStr
+      };
+      currentStudent.biots = (currentStudent.biots || 0) + gain;
+      currentStudent.lastActivity = item.title;
+      currentStudent.lastDate = nowStr;
+
+      saveLocalStudentSession();
+      updateStudentHeaderWidget();
+      showToast(`🪙 +${gain} biots gagnés !`);
+
+      if (firestoreApi) {
+        await firestoreApi.saveStudentProgress(currentStudent);
+      }
+
+      openActivityModal(item.id);
+      if (!document.getElementById('categoryDrawer').classList.contains('hidden')) renderDrawerCards();
+      if (currentSearchQuery.trim().length > 0) renderSearchResults();
+    }
+
+    function openHistoryModal() {
+      const m = document.getElementById('historyModal');
+      const title = document.getElementById('historyModalTitle');
+      const body = document.getElementById('historyModalBody');
+
+      if (!currentStudent) {
+        title.textContent = 'Historique & Biots';
+        body.innerHTML = `
+          <div class="text-center py-8 space-y-3">
+            <p class="font-mono text-sm text-parchment/80">Vous n'êtes pas encore connecté(e).</p>
+            <button onclick="closeHistoryModal(); openLoginModal();" class="px-4 py-2 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs">Choisir un pseudo</button>
+          </div>
+        `;
+      } else {
+        const entries = Object.entries(currentStudent.completed || {});
+        title.textContent = `${currentStudent.pseudo} — ${currentStudent.biots || 0} biots`;
+        if (entries.length === 0) {
+          body.innerHTML = `
+            <div class="rounded-xl bg-slateboard-deep border border-copper/40 p-5 text-center">
+              <p class="font-mono text-sm text-parchment/80">Aucune activité validée pour l'instant.</p>
+              <p class="text-xs text-parchment/60 mt-1">Explorez la paillasse et validez vos premières fiches pour gagner des biots !</p>
+            </div>
+          `;
+        } else {
+          body.innerHTML = entries.map(([resId, info]) => `
+            <div class="paper-card rounded-xl border-2 border-copper p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-mono text-[10px] text-copper-dark font-bold">${escapeHtml(resId)} • ${escapeHtml(info.date || '')}</div>
+                <div class="font-mono font-bold text-sm text-slateboard-deep">${escapeHtml(info.title)}</div>
+              </div>
+              <span class="shrink-0 px-2.5 py-1 rounded-lg bg-amberlab text-slateboard-deep font-mono font-bold text-xs">🪙 +${info.biots}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      const m = document.getElementById('historyModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // ---------- ESPACE PROF ----------
+    function openProfAuthModal() {
+      document.getElementById('profCodeInput').value = '';
+      document.getElementById('profCodeError').classList.add('hidden');
+      const m = document.getElementById('profAuthModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeProfAuthModal() {
+      const m = document.getElementById('profAuthModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitProfCode(e) {
+      e.preventDefault();
+      const val = document.getElementById('profCodeInput').value.trim();
+      if (val === CODE_PROF) {
+        closeProfAuthModal();
+        openProfDashboard();
+      } else {
+        document.getElementById('profCodeError').classList.remove('hidden');
+      }
+    }
+
+    function openProfDashboard() {
+      const m = document.getElementById('profDashboardModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      renderProfDashboard();
+    }
+
+    function closeProfDashboard() {
+      const m = document.getElementById('profDashboardModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function setProfClassFilter(cls) {
+      profClassFilter = cls;
+      document.querySelectorAll('.prof-class-pill').forEach(btn => {
+        const active = btn.dataset.profClass === cls;
+        btn.className = active
+          ? 'prof-class-pill px-3 py-1 rounded-md font-mono text-xs font-semibold bg-amberlab text-slateboard-deep'
+          : 'prof-class-pill px-3 py-1 rounded-md font-mono text-xs font-semibold bg-slateboard-deep text-parchment/80 border border-copper/40';
+      });
+      renderProfDashboard();
+    }
+
+    function toggleExpandStudent(id) {
+      expandedStudentId = expandedStudentId === id ? null : id;
+      renderProfDashboard();
+    }
+
+    function getFilteredStudentsForProf() {
+      if (profClassFilter === 'Toutes') return allStudentsData;
+      return allStudentsData.filter(s => s.classe === profClassFilter);
+    }
+
+    function renderProfDashboard() {
+      // Si aucun élève en ligne mais un élève local existe, on l'affiche en aperçu
+      if (allStudentsData.length === 0 && currentStudent) {
+        allStudentsData = [currentStudent];
+      }
+
+      const list = getFilteredStudentsForProf().slice().sort((a, b) => (b.biots || 0) - (a.biots || 0));
+      const totalBiots = list.reduce((sum, s) => sum + (s.biots || 0), 0);
+      const totalActs = list.reduce((sum, s) => sum + Object.keys(s.completed || {}).length, 0);
+
+      document.getElementById('kpiStudents').textContent = list.length;
+      document.getElementById('kpiBiots').textContent = totalBiots;
+      document.getElementById('kpiActivities').textContent = totalActs;
+
+      const tbody = document.getElementById('profTableBody');
+      const empty = document.getElementById('profEmptyState');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(s => {
+        const doneEntries = Object.entries(s.completed || {});
+        const isExpanded = expandedStudentId === s.id;
+        return `
+          <tr class="hover:bg-slateboard-light/60 transition cursor-pointer" onclick="toggleExpandStudent('${escapeHtml(s.id)}')">
+            <td class="py-2.5 px-3 font-mono font-bold text-parchment">${escapeHtml(s.pseudo)}</td>
+            <td class="py-2.5 px-3 text-xs"><span class="px-2 py-0.5 rounded bg-slateboard-deep border border-copper/40 text-pyrex-light font-mono">${escapeHtml(s.classe)}</span></td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-amberlab">🪙 ${s.biots || 0}</td>
+            <td class="py-2.5 px-3 text-center font-mono">${doneEntries.length}</td>
+            <td class="py-2.5 px-3 text-xs text-parchment/75">${escapeHtml(s.lastActivity || '—')} <span class="text-parchment/45">(${escapeHtml(s.lastDate || '—')})</span></td>
+            <td class="py-2.5 px-3 text-right font-mono text-xs text-amberlab">${isExpanded ? '▲ Masquer' : '▼ Voir'}</td>
+          </tr>
+          ${isExpanded ? `
+            <tr class="bg-slateboard-deep/80">
+              <td colspan="6" class="p-3 sm:p-4">
+                ${doneEntries.length === 0
+                  ? `<p class="font-mono text-xs text-parchment/60">Aucune activité validée pour ${escapeHtml(s.pseudo)}.</p>`
+                  : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      ${doneEntries.map(([rid, info]) => `
+                        <div class="rounded-lg bg-slateboard border border-copper/40 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <div class="font-mono text-[10px] text-pyrex-light">${escapeHtml(rid)} • ${escapeHtml(info.date || '')}</div>
+                            <div class="font-semibold text-parchment">${escapeHtml(info.title)}</div>
+                          </div>
+                          <span class="font-mono font-bold text-amberlab">+${info.biots}</span>
+                        </div>
+                      `).join('')}
+                    </div>`
+                }
+              </td>
+            </tr>
+          ` : ''}
+        `;
+      }).join('');
+    }
+
+    function exportProfCSV() {
+      const list = getFilteredStudentsForProf();
+      const rows = [['Pseudo', 'Classe', 'Biots', 'Nb_Activites', 'Derniere_Activite', 'Date']];
+      list.forEach(s => {
+        rows.push([
+          `"${(s.pseudo || '').replace(/"/g, '""')}"`,
+          `"${(s.classe || '').replace(/"/g, '""')}"`,
+          s.biots || 0,
+          Object.keys(s.completed || {}).length,
+          `"${(s.lastActivity || '').replace(/"/g, '""')}"`,
+          `"${(s.lastDate || '').replace(/"/g, '""')}"`
+        ]);
+      });
+      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `suivi_atelier_stl_${profClassFilter.replace(/\s+/g, '_')}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Export CSV téléchargé !');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Fermeture au clic sur le fond noir des modales
+    ['categoryDrawer', 'activityModal', 'addModal', 'loginModal', 'historyModal', 'profAuthModal', 'profDashboardModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (e.target.id === id) {
+          if (id === 'categoryDrawer') closeCategoryDrawer();
+          if (id === 'activityModal') closeActivityModal();
+          if (id === 'addModal') closeAddModal();
+          if (id === 'loginModal') closeLoginModal();
+          if (id === 'historyModal') closeHistoryModal();
+          if (id === 'profAuthModal') closeProfAuthModal();
+          if (id === 'profDashboardModal') closeProfDashboard();
+        }
+      });
+    });
+  </script>
+
+  <!-- ==================== CONNEXION FIREBASE / FIRESTORE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'atelier-stl-default';
+    const hasConfig = typeof __firebase_config !== 'undefined';
+
+    if (hasConfig) {
+      try {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Authentification obligatoire avant toute requête Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const studentsCol = collection(db, 'artifacts', appId, 'public', 'data', 'students');
+
+        // Pont exposé au script principal
+        window.firestoreApi = {
+          async loadOrCreateStudent(studentObj) {
+            if (!auth.currentUser) return studentObj;
+            try {
+              const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', studentObj.id);
+              const snap = await getDoc(ref);
+              if (snap.exists()) {
+                return snap.data();
+              } else {
+                await setDoc(ref, studentObj);
+                return studentObj;
+              }
+            } catch (err) {
+              console.error('Firestore loadOrCreateStudent error:', err);
+              return studentObj;
+            }
+          },
+          async syncStudentFromCloud(pseudo, classe) {
+            if (!auth.currentUser) return;
+            const id = sanitizePseudoId(pseudo);
+            try {
+              const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', id);
+              const snap = await getDoc(ref);
+              if (snap.exists()) {
+                currentStudent = snap.data();
+                saveLocalStudentSession();
+                updateStudentHeaderWidget();
+              }
+            } catch (err) {
+              console.error('Firestore sync error:', err);
+            }
+          },
+          async saveStudentProgress(studentObj) {
+            if (!auth.currentUser) return;
+            try {
+              const ref = doc(db, 'artifacts', appId, 'public', 'data', 'students', studentObj.id);
+              await setDoc(ref, studentObj);
+            } catch (err) {
+              console.error('Firestore saveStudentProgress error:', err);
+            }
+          }
+        };
+
+        // Assigne le pont global utilisé par le script principal
+        firestoreApi = window.firestoreApi;
+
+        // Écoute temps réel pour l'Espace Prof
+        onSnapshot(
+          studentsCol,
+          (snapshot) => {
+            allStudentsData = snapshot.docs.map(d => d.data());
+            const status = document.getElementById('profSyncStatus');
+            if (status) status.textContent = `● Synchronisé en temps réel (${allStudentsData.length} élève${allStudentsData.length > 1 ? 's' : ''})`;
+            if (!document.getElementById('profDashboardModal').classList.contains('hidden')) {
+              renderProfDashboard();
+            }
+          },
+          (error) => {
+            console.error('Firestore onSnapshot error:', error);
+            const status = document.getElementById('profSyncStatus');
+            if (status) status.textContent = '● Mode local (hors ligne)';
+          }
+        );
+
+        // Si un élève était déjà mémorisé localement, on synchronise son profil
+        if (currentStudent && currentStudent.pseudo) {
+          firestoreApi.syncStudentFromCloud(currentStudent.pseudo, currentStudent.classe);
+        }
+      } catch (e) {
+        console.error('Initialisation Firebase impossible, passage en mode local :', e);
+        const status = document.getElementById('profSyncStatus');
+        if (status) status.textContent = '● Mode local (aperçu)';
+      }
+    } else {
+      const status = document.getElementById('profSyncStatus');
+      if (status) status.textContent = '● Mode local (aperçu sans serveur)';
+    }
+  </script>
+</body>
+</html>
